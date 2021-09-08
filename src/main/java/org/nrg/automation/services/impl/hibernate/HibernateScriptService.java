@@ -10,6 +10,7 @@
 package org.nrg.automation.services.impl.hibernate;
 
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.hibernate.Query;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
@@ -20,7 +21,9 @@ import org.hibernate.envers.query.AuditEntity;
 import org.hibernate.envers.query.AuditQuery;
 import org.nrg.automation.entities.Script;
 import org.nrg.automation.repositories.ScriptRepository;
+import org.nrg.automation.services.ScriptRunnerService;
 import org.nrg.automation.services.ScriptService;
+import org.nrg.framework.exceptions.NotFoundException;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntityService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +35,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.zip.DataFormatException;
 
 /**
  * HibernateScriptService class.
@@ -39,7 +44,12 @@ import java.util.List;
 @SuppressWarnings("JpaQlInspection")
 @Service
 public class HibernateScriptService extends AbstractHibernateEntityService<Script, ScriptRepository> implements ScriptService {
-    /**
+   
+	public HibernateScriptService(final ScriptRunnerService runnerService) {
+		this._runnerService = runnerService;
+	}
+	
+	/**
      * A convenience test for the existence of a script with the indicated script ID.
      *
      * @param scriptId The ID of the script to test for.
@@ -124,9 +134,64 @@ public class HibernateScriptService extends AbstractHibernateEntityService<Scrip
             _log.error("An error occurred trying to write the script for ID " + scriptId + " out to the file path " + filePath, e);
         }
     }
+    
+    @Override
+	public List<Script> findAll() {
+		return getAll();
+	}
+    
+    @Override
+	public Optional<Script> findByScriptIdAndVersion(String scriptId, String version) throws DataFormatException, NotFoundException {
+    	if(StringUtils.isBlank(scriptId)) {
+    		throw new DataFormatException("The requested script ID" + scriptId + " wasn't found ");
+    	}
+    	if (StringUtils.isNotBlank(version)) {
+    		return Optional.of((Script)getVersion(scriptId, version));
+    	}else {
+			// They're requesting a specific script, so return that to them.
+			Script script = _runnerService.getScript(scriptId);
+
+			if (script == null && scriptId.equalsIgnoreCase(SPLIT_PETMR_SESSION_ID)) {
+				script = DEFAULT_SPLIT_PETMR_SESSION_SCRIPT;
+			}
+			if (script != null) {
+				return Optional.of(script);
+			} else {
+				throw new NotFoundException("Script data wasn't found");
+			}
+    	}
+	}
+
+	@Override
+	public void updateScript(String scriptId, Script script) {
+		
+	}
+
+	@Override
+	public void deleteScript(String scriptId) {
+	}
 
     @Inject
     private SessionFactory _sessionFactory;
-
+    
+    private final ScriptRunnerService _runnerService;
+    
+    public static final String SPLIT_PETMR_SESSION_ID = "SplitPetMrSessions";
+    
+    public static final String DEFAULT_SPLIT_PETMR_SESSION_FILTER = "{\n" +
+            "    \"mode\": \"modalityMap\",\n" +
+            "    \"exclude\": \"/^yes$/i.test('#BurnedInAnnotation#')\",\n" +
+            "    \"PT\": \"'#Modality#' == 'PT' || ('#Modality#' == 'MR' && /^.*MRAC.*$/.test('#SeriesDescription#'))\",\n" +
+            "    \"MR\": \"'#Modality#' != 'PT' && !('#Modality#' == 'MR' && /^.*MRAC.*$/.test('#SeriesDescription#'))\",\n" +
+            "    \"default\": \"MR\"\n" +
+            "}\n";
+    
+    public static final Script DEFAULT_SPLIT_PETMR_SESSION_SCRIPT = new Script(SPLIT_PETMR_SESSION_ID,
+            "Split PET/MR script",
+            "Default implementation of the split PET/MR session script.",
+            "groovy", "", DEFAULT_SPLIT_PETMR_SESSION_FILTER);
+    
+    
     private static final Logger _log = LoggerFactory.getLogger(HibernateScriptService.class);
+
 }

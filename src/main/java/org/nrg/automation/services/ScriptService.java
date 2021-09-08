@@ -10,9 +10,12 @@
 package org.nrg.automation.services;
 
 import org.nrg.automation.entities.Script;
+import org.nrg.framework.exceptions.NotFoundException;
 import org.nrg.framework.orm.hibernate.BaseHibernateService;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.zip.DataFormatException;
 
 /**
  * ScriptService interface.
@@ -39,4 +42,12 @@ public interface ScriptService extends BaseHibernateService<Script> {
     Object getVersion(final String scriptId, final String version);
 
     void writeScriptToFile(final String scriptId, final String filePath);
+    
+    Optional<Script> findByScriptIdAndVersion(String scriptId, String version) throws DataFormatException, NotFoundException;
+    
+    List<Script> findAll();
+    
+    void updateScript(String scriptId, Script script);
+	
+	void deleteScript(String scriptId);
 }

@@ -21,6 +21,7 @@ import org.nrg.automation.services.ScriptRunnerService;
 import org.nrg.automation.services.ScriptService;
 import org.nrg.automation.services.ScriptTriggerService;
 import org.nrg.framework.constants.Scope;
+import org.nrg.framework.exceptions.NotFoundException;
 import org.nrg.framework.exceptions.NrgServiceError;
 import org.nrg.framework.exceptions.NrgServiceException;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
@@ -33,7 +34,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import javax.script.ScriptEngine;
+
+import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
@@ -640,6 +645,35 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
             addRunner(runner);
         }
     }
+    
+    /**
+     * Gets the String value.
+     *
+     * @param language the language
+     * @return the string
+     * @throws IOException 
+     */
+    @Override
+	public Optional<String> getAutomationRunners(String language) throws IOException {
+    	ObjectMapper objectMapper = new ObjectMapper();
+    	try {
+			if (StringUtils.isNotBlank(language)) {
+				if (!hasRunner(language)) {
+					throw new NotFoundException(String.format("No script runner found for %s", language));
+				}
+				 ScriptRunner scriptRunner = getRunner(language);
+				 if(Objects.isNull(scriptRunner)) {
+					 throw new  NotFoundException("language json wasn't founds");
+				 }
+				return Optional.of(objectMapper.writeValueAsString(scriptRunner));
+			} else {
+				return Optional.of( objectMapper.writeValueAsString(getRunners()));
+			}
+		} catch (IOException | NotFoundException e) {
+				throw new IOException ("There was an error processing the script runners to JSON");
+		}
+	}
+    
 
     /**
      * Creates the script runner instance.

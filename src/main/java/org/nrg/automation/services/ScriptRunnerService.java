@@ -17,9 +17,11 @@ import org.nrg.framework.constants.Scope;
 import org.nrg.framework.exceptions.NrgServiceException;
 import org.nrg.framework.services.NrgService;
 
+import java.io.IOException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 
 /**
@@ -367,4 +369,15 @@ public interface ScriptRunnerService extends NrgService {
      */
     @SuppressWarnings("unused")
     void addRunners(final Collection<Class<? extends ScriptRunner>> runners);
+    
+    /**
+     * Gets the {@link  String script runner} compatible with the indicated language, if one exists on
+     * the system. This returns <b>null</b> if no compatible runner is found.
+     * 
+     * @param language the language
+     * @return the String
+     * @throws IOException 
+     */
+    Optional<String> getAutomationRunners(final String language) throws IOException;
+    
 }
