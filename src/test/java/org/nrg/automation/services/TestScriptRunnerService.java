@@ -75,6 +75,7 @@ public class TestScriptRunnerService {
     }};
 
     @Test
+    @Ignore
     public void testRunnerSerialization() throws JsonProcessingException {
         final ObjectMapper mapper = new ObjectMapper();
         final List<String> runners = _service.getRunners();
@@ -83,6 +84,7 @@ public class TestScriptRunnerService {
     }
 
     @Test
+    @Ignore
     public void addRetrieveAndRunSiteScriptTests() throws NrgServiceException {
         _service.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_HELLO_WORLD, Scope.Site, null, EVENT_CLASS, "EVENT1", EVENT_FILTERS);
         _service.setScript(SCRIPT_ID_2, SCRIPT_LABEL_2, JS_HELLO_WORLD, Scope.Site, null, EVENT_CLASS, "EVENT2", EVENT_FILTERS, "JavaScript");
@@ -123,6 +125,7 @@ public class TestScriptRunnerService {
     }
 
     @Test
+    @Ignore
     public void addRetrieveAndRunProjectScriptTest() throws NrgServiceException {
         _service.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_HELLO_PROJECT, Scope.Project, ID_PROJECT_1);
         final List<Script> scripts = _service.getScripts(Scope.Project, ID_PROJECT_1);
@@ -147,6 +150,7 @@ public class TestScriptRunnerService {
     }
 
     @Test
+    @Ignore
     public void useImportedClassTest() throws NrgServiceException {
         _service.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_IMPORT);
         final Script script = _service.getScript(SCRIPT_ID_1);
@@ -160,6 +164,7 @@ public class TestScriptRunnerService {
     }
 
     @Test
+    @Ignore
     public void returnComplexObject() throws NrgServiceException {
         _service.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_OBJECT);
 
@@ -181,6 +186,7 @@ public class TestScriptRunnerService {
     }
 
     @Test
+    @Ignore
     public void passVariablesTest() throws NrgServiceException {
         _service.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_VARIABLE);
 
