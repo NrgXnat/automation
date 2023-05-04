@@ -9,15 +9,13 @@
 
 package org.nrg.automation.entities;
 
-import com.google.common.collect.Lists;
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
+import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
-import org.nrg.framework.orm.hibernate.annotations.Auditable;
 
-import javax.persistence.*;
-import java.util.ArrayList;
-import java.util.List;
+import javax.annotation.Nonnull;
+import javax.persistence.Cacheable;
+import javax.persistence.Column;
+import javax.persistence.Entity;
 
 /**
  * ScriptTrigger class.
@@ -25,15 +23,16 @@ import java.util.List;
  * @author Rick Herrick
  */
 @Entity
-@Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
+@Cacheable
 public class Event extends AbstractHibernateEntity implements Comparable<Event> {
+    private static final long serialVersionUID = 4142166827192931193L;
 
     public Event() {
-
+        this(null, null);
     }
 
     public Event(final String eventId, final String eventLabel) {
-        _eventId = eventId;
+        _eventId    = eventId;
         _eventLabel = eventLabel;
     }
 
@@ -42,6 +41,7 @@ public class Event extends AbstractHibernateEntity implements Comparable<Event> 
         return _eventId;
     }
 
+    @SuppressWarnings("unused")
     public void setEventId(final String eventId) {
         _eventId = eventId;
     }
@@ -51,13 +51,14 @@ public class Event extends AbstractHibernateEntity implements Comparable<Event> 
         return _eventLabel;
     }
 
+    @SuppressWarnings("unused")
     public void setEventLabel(final String eventLabel) {
         _eventLabel = eventLabel;
     }
 
     @Override
-    public int compareTo(Event other) {
-        return 0;
+    public int compareTo(@Nonnull Event other) {
+        return StringUtils.compare(_eventId + _eventLabel, other._eventId + other._eventLabel);
     }
 
     private String _eventId;

@@ -9,26 +9,23 @@
 
 package org.nrg.automation.event.entities;
 
-import java.io.Serializable;
-import java.util.Date;
-import java.util.List;
-
-import javax.persistence.CascadeType;
-import javax.persistence.Entity;
-import javax.persistence.ManyToOne;
-
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.nrg.automation.event.AutomationEventImplementerI;
 import org.nrg.automation.services.AutomationEventIdsService;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
+
+import javax.persistence.Cacheable;
+import javax.persistence.CascadeType;
+import javax.persistence.Entity;
+import javax.persistence.ManyToOne;
+import java.io.Serializable;
+import java.util.List;
 
 
 /**
  * The Class AutomationEventIds.
  */
 @Entity
-@Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
+@Cacheable
 public class AutomationEventIdsIds extends AbstractHibernateEntity implements Serializable, Comparable<AutomationEventIdsIds> {
 
 	/**

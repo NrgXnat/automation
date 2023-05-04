@@ -9,14 +9,12 @@
 
 package org.nrg.automation.entities;
 
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
+import lombok.extern.slf4j.Slf4j;
 import org.hibernate.envers.Audited;
 import org.nrg.automation.services.ScriptProperty;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
+import javax.persistence.Cacheable;
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.Table;
@@ -31,15 +29,17 @@ import java.util.Properties;
 @Audited
 @Entity
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"scriptId", "disabled"}))
-@Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
+@Cacheable
+@Slf4j
 public class Script extends AbstractHibernateEntity {
+    private static final long serialVersionUID = 5785174830912337660L;
 
     public Script() {
-        _log.debug("Creating default Script object");
+        log.debug("Creating default Script object");
     }
 
     public Script(final String scriptId, final String scriptLabel, final String description, final String language, final String languageVersion, final String content) {
-        _log.debug("Creating Script object with parameters:\n * Script ID: {}\n * Script Label: \" + scriptLabel + \"\n * Description: {}\n * Language: {}\n * Language version: ", scriptId, description, language, languageVersion);
+        log.debug("Creating Script object with parameters:\n * Script ID: {}\n * Script Label: \"{}\"\n * Description: {}\n * Language: {}\n * Language version: {}", scriptId, scriptLabel, description, language, languageVersion);
         setScriptId(scriptId);
         setScriptLabel(scriptLabel);
         setDescription(description);
@@ -97,8 +97,6 @@ public class Script extends AbstractHibernateEntity {
         properties.setProperty(ScriptProperty.Script.key(), _content);
         return properties;
     }
-
-    private static final Logger _log = LoggerFactory.getLogger(Script.class);
 
     private String _scriptId;
     private String _scriptLabel;

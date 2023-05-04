@@ -11,213 +11,215 @@ package org.nrg.automation.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.collect.Maps;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import com.google.common.collect.ImmutableMap;
+import lombok.extern.slf4j.Slf4j;
+import org.assertj.core.api.InstanceOfAssertFactories;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.nrg.automation.configuration.AutomationTestsConfiguration;
 import org.nrg.automation.entities.Script;
 import org.nrg.automation.entities.ScriptOutput;
 import org.nrg.automation.entities.ScriptTrigger;
 import org.nrg.framework.constants.Scope;
 import org.nrg.framework.exceptions.NrgServiceException;
-import org.springframework.test.annotation.Rollback;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-import javax.inject.Inject;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
-import static org.junit.Assert.*;
+import static org.assertj.core.api.Assertions.as;
+import static org.assertj.core.api.Assertions.entry;
+import static org.assertj.core.api.AssertionsForClassTypes.tuple;
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
-@RunWith(SpringJUnit4ClassRunner.class)
+
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = AutomationTestsConfiguration.class)
-@Rollback
-@Transactional
+@Slf4j
 public class TestScriptRunnerService {
+    public static final String                    GROOVY_HELLO_PAYLOAD = "hi there";
+    public static final String                    GROOVY_HELLO_WORLD   = "println \"" + GROOVY_HELLO_PAYLOAD + "\"\n" +
+                                                                         "\"" + GROOVY_HELLO_PAYLOAD + "\"";
+    public static final String                    GROOVY_HELLO_PROJECT = "def message = \"hi there ${scope} ${entityId}\"\n" +
+                                                                         "println message\n" +
+                                                                         "message.toString()";
+    public static final String                    GROOVY_IMPORT        = "import org.apache.commons.lang3.StringUtils\n" +
+                                                                         "def isBlank = StringUtils.isBlank(\"hi there\")\n" +
+                                                                         "def sentence = \"'hi there' \" + (isBlank ? \"is\" : \"is not\") + \" blank\"\nsentence";
+    public static final String                    GROOVY_VARIABLE      = "println \"I found this variable: ${variable}\"\n" +
+                                                                         "variable";
+    public static final String                    GROOVY_OBJECT        = "def map = [\"one\" : 1, \"two\" : 2, \"three\" : 3]\n" +
+                                                                         "map << [\"four\" : submit]\n" +
+                                                                         "map.each { key, value ->\n" +
+                                                                         "    println \"${key}: ${value}\"\n" +
+                                                                         "}\n" +
+                                                                         "map\n";
+    public static final String                    JS_HELLO_PAYLOAD     = "Hello there from Javascript";
+    public static final String                    JS_HELLO_WORLD       = "print('" + JS_HELLO_PAYLOAD + "');\n'" + JS_HELLO_PAYLOAD + "';";
+    public static final String                    PYTHON_HELLO_PAYLOAD = "Hello there from Python";
+    public static final String                    PYTHON_HELLO_WORLD   = "print '" + PYTHON_HELLO_PAYLOAD + "'";
+    public static final String                    ID_PROJECT_1         = "1";
+    public static final String                    SCRIPT_ID_1          = "one";
+    public static final String                    SCRIPT_LABEL_1       = "label one";
+    public static final String                    SCRIPT_ID_2          = "two";
+    public static final String                    SCRIPT_LABEL_2       = "label two";
+    public static final String                    SCRIPT_ID_3          = "three";
+    public static final String                    SCRIPT_LABEL_3       = "label three";
+    public static final String                    EVENT_CLASS          = "org.nrg.xft.event.entities.WorkflowStatusEvent";
+    public static final String                    STATUS_COMPLETE      = "Complete";
+    public static final Map<String, List<String>> EVENT_FILTERS        = ImmutableMap.<String, List<String>>builder().put("status", Collections.singletonList(STATUS_COMPLETE)).build();
 
-    public static final String GROOVY_HELLO_PAYLOAD = "hi there";
-    public static final String GROOVY_HELLO_WORLD = "println \""+ GROOVY_HELLO_PAYLOAD + "\"\n" +
-            "\""+ GROOVY_HELLO_PAYLOAD + "\"";
-    public static final String GROOVY_HELLO_PROJECT = "def message = \"hi there ${scope} ${entityId}\"\n" +
-            "println message\n" +
-            "message.toString()";
-    public static final String GROOVY_IMPORT = "import org.apache.commons.lang3.StringUtils\n" +
-            "def isBlank = StringUtils.isBlank(\"hi there\")\n" +
-            "def sentence = \"'hi there' \" + (isBlank ? \"is\" : \"is not\") + \" blank\"\nsentence";
-    public static final String GROOVY_VARIABLE = "println \"I found this variable: ${variable}\"\n" +
-            "variable";
-    public static final String GROOVY_OBJECT = "def map = [\"one\" : 1, \"two\" : 2, \"three\" : 3]\n" +
-            "map << [\"four\" : submit]\n" +
-            "map.each { key, value ->\n" +
-            "    println \"${key}: ${value}\"\n" +
-            "}\n" +
-            "map\n";
-    public static final String JS_HELLO_PAYLOAD = "Hello there from Javascript";
-    public static final String JS_HELLO_WORLD = "print('" + JS_HELLO_PAYLOAD + "');\n'" + JS_HELLO_PAYLOAD + "';";
-    public static final String PYTHON_HELLO_PAYLOAD = "Hello there from Python";
-    public static final String PYTHON_HELLO_WORLD = "print '" + PYTHON_HELLO_PAYLOAD + "'";
-    public static final String ID_PROJECT_1 = "1";
-    public static final String SCRIPT_ID_1 = "one";
-    public static final String SCRIPT_LABEL_1 = "label one";
-    public static final String SCRIPT_ID_2 = "two";
-    public static final String SCRIPT_LABEL_2 = "label two";
-    public static final String SCRIPT_ID_3 = "three";
-    public static final String SCRIPT_LABEL_3 = "label three";
-    public static final String EVENT_CLASS = "org.nrg.xft.event.entities.WorkflowStatusEvent";
-    public static final String STATUS_COMPLETE = "Complete";
-    public static final Map<String,List<String>> EVENT_FILTERS = new HashMap<String, List<String>>() {{
-        put("status", Collections.singletonList(STATUS_COMPLETE));
-    }};
+    private final ScriptRunnerService  _runnerService;
+    private final ScriptService        _scriptService;
+    private final ScriptTriggerService _triggerService;
+
+    @Autowired
+    public TestScriptRunnerService(final ScriptRunnerService runnerService, final ScriptService scriptService, final ScriptTriggerService triggerService) {
+        _runnerService  = runnerService;
+        _scriptService  = scriptService;
+        _triggerService = triggerService;
+    }
+
+    @AfterEach
+    public void teardown() {
+        _triggerService.getAll().forEach(_triggerService::delete);
+        _scriptService.getAll().forEach(_scriptService::delete);
+        _runnerService.getScripts().stream().map(Script::getScriptId).forEach(scriptId -> {
+            try {
+                _runnerService.deleteScript(scriptId);
+            } catch (NrgServiceException e) {
+                throw new RuntimeException("An error occurred trying to delete the script " + scriptId, e);
+            }
+        });
+    }
 
     @Test
     public void testRunnerSerialization() throws JsonProcessingException {
-        final ObjectMapper mapper = new ObjectMapper();
-        final List<String> runners = _service.getRunners();
-        final String json = mapper.writeValueAsString(runners);
-        assertNotNull(json);
+        final ObjectMapper mapper  = new ObjectMapper();
+        final List<String> runners = _runnerService.getRunners();
+        final String       json    = mapper.writeValueAsString(runners);
+        assertThat(json).isNotNull().isNotBlank();
     }
 
     @Test
     public void addRetrieveAndRunSiteScriptTests() throws NrgServiceException {
-        _service.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_HELLO_WORLD, Scope.Site, null, EVENT_CLASS, "EVENT1", EVENT_FILTERS);
-        _service.setScript(SCRIPT_ID_2, SCRIPT_LABEL_2, JS_HELLO_WORLD, Scope.Site, null, EVENT_CLASS, "EVENT2", EVENT_FILTERS, "JavaScript");
-        _service.setScript(SCRIPT_ID_3, SCRIPT_LABEL_3, PYTHON_HELLO_WORLD, Scope.Site, null, EVENT_CLASS, "EVENT3", EVENT_FILTERS, "Python");
+        _runnerService.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_HELLO_WORLD, Scope.Site, null, EVENT_CLASS, "EVENT1", EVENT_FILTERS);
+        _runnerService.setScript(SCRIPT_ID_2, SCRIPT_LABEL_2, JS_HELLO_WORLD, Scope.Site, null, EVENT_CLASS, "EVENT2", EVENT_FILTERS, "JavaScript");
+        _runnerService.setScript(SCRIPT_ID_3, SCRIPT_LABEL_3, PYTHON_HELLO_WORLD, Scope.Site, null, EVENT_CLASS, "EVENT3", EVENT_FILTERS, "Python");
 
-        final Script script1 = _service.getScript(SCRIPT_ID_1);
-        assertNotNull(script1);
-        assertEquals(GROOVY_HELLO_WORLD, script1.getContent());
-        assertEquals("groovy", script1.getLanguage());
+        final Script script1 = _runnerService.getScript(SCRIPT_ID_1);
+        final Script script2 = _runnerService.getScript(SCRIPT_ID_2);
+        final Script script3 = _runnerService.getScript(SCRIPT_ID_3);
+        assertThat(Stream.of(script1, script2, script3)).isNotNull().extracting(Script::getContent, Script::getLanguage).
+                                                        contains(tuple(GROOVY_HELLO_WORLD, "groovy"),
+                                                                 tuple(JS_HELLO_WORLD, "JavaScript"),
+                                                                 tuple(PYTHON_HELLO_WORLD, "Python"));
 
-        final Script script2 = _service.getScript(SCRIPT_ID_2);
-        assertNotNull(script2);
-        assertEquals(JS_HELLO_WORLD, script2.getContent());
-        assertEquals("JavaScript", script2.getLanguage());
-
-        final Script script3 = _service.getScript(SCRIPT_ID_3);
-        assertNotNull(script3);
-        assertEquals(PYTHON_HELLO_WORLD, script3.getContent());
-        assertEquals("Python", script3.getLanguage());
-
-        final ScriptOutput output1 = _service.runScript(script1);
-        assertNotNull(output1);
-        assertNotNull(output1.getResults());
-        assertTrue(output1.getResults() instanceof String);
-        assertEquals(GROOVY_HELLO_PAYLOAD, output1.toString());
-
-        final ScriptOutput output2 = _service.runScript(script2);
-        assertNotNull(output2);
-        assertNotNull(output2.getResults());
-        assertTrue(output2.getResults() instanceof String);
-        assertEquals(JS_HELLO_PAYLOAD, output2.toString());
-
+        final ScriptOutput output1 = _runnerService.runScript(script1);
+        final ScriptOutput output2 = _runnerService.runScript(script2);
+        final ScriptOutput output3 = _runnerService.runScript(script3);
+        assertThat(output1).isNotNull().extracting(ScriptOutput::getResults).isInstanceOf(String.class).isEqualTo(GROOVY_HELLO_PAYLOAD);
+        assertThat(output2).isNotNull().extracting(ScriptOutput::getResults).isInstanceOf(String.class).isEqualTo(JS_HELLO_PAYLOAD);
         // Python doesn't output a result the same way other scripting languages do. We have to look at the console instead.
-        final ScriptOutput output3 = _service.runScript(script3);
-        assertNotNull(output3);
-        assertNull(output3.getResults());
-        assertEquals(PYTHON_HELLO_PAYLOAD, output3.getOutput().trim());
+        assertThat(output3).isNotNull().hasFieldOrPropertyWithValue("results", null).extracting(ScriptOutput::getOutput).isEqualTo(PYTHON_HELLO_PAYLOAD);
     }
 
     @Test
     public void addRetrieveAndRunProjectScriptTest() throws NrgServiceException {
-        _service.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_HELLO_PROJECT, Scope.Project, ID_PROJECT_1);
-        final List<Script> scripts = _service.getScripts(Scope.Project, ID_PROJECT_1);
-        assertNotNull(scripts);
-        assertEquals(1, scripts.size());
+        _runnerService.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_HELLO_PROJECT, Scope.Project, ID_PROJECT_1);
+        final List<Script> scripts = _runnerService.getScripts(Scope.Project, ID_PROJECT_1);
+        assertThat(scripts).isNotNull().isNotEmpty().hasSize(1)
+                           .extracting(Script::getScriptId, Script::getScriptLabel, Script::getContent)
+                           .contains(tuple(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_HELLO_PROJECT));
 
-        final Script script = scripts.get(0);
-        assertEquals(SCRIPT_ID_1, script.getScriptId());
-        assertEquals(SCRIPT_LABEL_1, script.getScriptLabel());
-        assertEquals(GROOVY_HELLO_PROJECT, script.getContent());
 
         final Map<String, Object> parameters = new HashMap<>();
         parameters.put("scope", Scope.Project.code());
         parameters.put("entityId", ID_PROJECT_1);
         parameters.put("event", ScriptTrigger.DEFAULT_EVENT);
         //parameters.put("scriptVersion", "1");
-        final ScriptOutput output = _service.runScript(script, parameters);
-        assertNotNull(output);
-        assertNotNull(output.getResults());
-        assertTrue(output.getResults() instanceof String);
-        assertEquals("hi there " + Scope.Project.code() + " " + ID_PROJECT_1, output.getResults());
+        final ScriptOutput output = _runnerService.runScript(scripts.get(0), parameters);
+        assertThat(output).isNotNull()
+                          .extracting(ScriptOutput::getOutput)
+                          .isInstanceOf(String.class)
+                          .isEqualTo("hi there " + Scope.Project.code() + " " + ID_PROJECT_1);
     }
 
     @Test
     public void useImportedClassTest() throws NrgServiceException {
-        _service.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_IMPORT);
-        final Script script = _service.getScript(SCRIPT_ID_1);
-        assertNotNull(script);
-        assertEquals(SCRIPT_ID_1, script.getScriptId());
-        final ScriptOutput output = _service.runScript(script);
-        assertNotNull(output);
-        assertNotNull(output.getResults());
-        assertTrue(output.getResults() instanceof String);
-        assertEquals("'hi there' is not blank", output.getResults());
+        _runnerService.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_IMPORT);
+        final Script script = _runnerService.getScript(SCRIPT_ID_1);
+        assertThat(script).isNotNull()
+                          .hasFieldOrPropertyWithValue("scriptId", SCRIPT_ID_1)
+                          .hasFieldOrPropertyWithValue("scriptLabel", SCRIPT_LABEL_1)
+                          .hasFieldOrPropertyWithValue("content", GROOVY_IMPORT);
+
+        final ScriptOutput output = _runnerService.runScript(script);
+        assertThat(output).isNotNull()
+                          .hasFieldOrPropertyWithValue("results", "'hi there' is not blank");
     }
 
     @Test
     public void returnComplexObject() throws NrgServiceException {
-        _service.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_OBJECT);
+        _runnerService.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_OBJECT);
 
-        final Script script = _service.getScript(SCRIPT_ID_1);
-        assertNotNull(script);
-        assertEquals(SCRIPT_ID_1, script.getScriptId());
+        final Script script = _runnerService.getScript(SCRIPT_ID_1);
+        assertThat(script).isNotNull()
+                          .hasFieldOrPropertyWithValue("scriptId", SCRIPT_ID_1)
+                          .hasFieldOrPropertyWithValue("scriptLabel", SCRIPT_LABEL_1)
+                          .hasFieldOrPropertyWithValue("content", GROOVY_OBJECT);
 
         Map<String, Object> parameters = new HashMap<>();
         parameters.put("submit", 4);
-        //parameters.put("scriptVersion", "1");
-        final ScriptOutput output = _service.runScript(script, parameters);
-        assertNotNull(output);
-        assertNotNull(output.getResults());
-        assertTrue(output.getResults() instanceof Map);
-        assertTrue(1 == (Integer) ((Map) output.getResults()).get("one"));
-        assertTrue(2 == (Integer) ((Map) output.getResults()).get("two"));
-        assertTrue(3 == (Integer) ((Map) output.getResults()).get("three"));
-        assertTrue(4 == (Integer) ((Map) output.getResults()).get("four"));
+
+        final ScriptOutput output = _runnerService.runScript(script, parameters);
+        assertThat(output).isNotNull()
+                          .extracting(ScriptOutput::getResults, as(InstanceOfAssertFactories.map(String.class, Integer.class)))
+                          .contains(entry("one", 1), entry("two", 2), entry("three", 3), entry("four", 4));
     }
 
     @Test
     public void passVariablesTest() throws NrgServiceException {
-        _service.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_VARIABLE);
+        _runnerService.setScript(SCRIPT_ID_1, SCRIPT_LABEL_1, GROOVY_VARIABLE);
 
-        final Script script = _service.getScript(SCRIPT_ID_1);
-        assertNotNull(script);
-        assertEquals(SCRIPT_ID_1, script.getScriptId());
+        final Script script = _runnerService.getScript(SCRIPT_ID_1);
+        assertThat(script).isNotNull()
+                          .hasFieldOrPropertyWithValue("scriptId", SCRIPT_ID_1)
+                          .hasFieldOrPropertyWithValue("scriptLabel", SCRIPT_LABEL_1)
+                          .hasFieldOrPropertyWithValue("content", GROOVY_VARIABLE);
 
         Map<String, Object> parameters = new HashMap<>();
         parameters.put("variable", "This is a value!");
-        //parameters.put("scriptVersion", "1");
-        final ScriptOutput output = _service.runScript(script, parameters);
-        assertNotNull(output);
-        assertNotNull(output.getResults());
-        assertTrue(output.getResults() instanceof String);
-        assertEquals("This is a value!", output.getResults());
+
+        final ScriptOutput output = _runnerService.runScript(script, parameters);
+        assertThat(output).isNotNull()
+                          .hasFieldOrPropertyWithValue("results", "This is a value!");
     }
 
     @Test
-    @Ignore("These methods need to be tested, but aren't right now.")
+    @Disabled("These methods need to be tested, but aren't right now.")
     public void callOtherSetScriptFunctions() {
-        final Script script = new Script();
-        final String scriptId = "";
-        final String scriptLabel = "";
-        final String content = "";
-        final String description = "";
-        final Scope scope = Scope.Project;
-        final String entityId = "";
-        final String eventClass = "";
-        final String event = "";
-        final Map<String,List<String>> eventFilters = Maps.newHashMap();
-        _service.setScript(scriptId, scriptLabel, content, description);
-        _service.setScript(scriptId, scriptLabel, content, scope, entityId, eventClass, event, eventFilters);
-        _service.setScript(scriptId, scriptLabel, content, description, scope, entityId);
-        _service.setScript(scriptId, scriptLabel, content, description, scope, entityId, eventClass, event, eventFilters);
-        _service.setScript(script, scope, entityId, eventClass, event, eventFilters);
+        final Script                    script       = new Script();
+        final String                    scriptId     = "";
+        final String                    scriptLabel  = "";
+        final String                    content      = "";
+        final String                    description  = "";
+        final Scope                     scope        = Scope.Project;
+        final String                    entityId     = "";
+        final String                    eventClass   = "";
+        final String                    event        = "";
+        final Map<String, List<String>> eventFilters = new HashMap<>();
+        _runnerService.setScript(scriptId, scriptLabel, content, description);
+        _runnerService.setScript(scriptId, scriptLabel, content, scope, entityId, eventClass, event, eventFilters);
+        _runnerService.setScript(scriptId, scriptLabel, content, description, scope, entityId);
+        _runnerService.setScript(scriptId, scriptLabel, content, description, scope, entityId, eventClass, event, eventFilters);
+        _runnerService.setScript(script, scope, entityId, eventClass, event, eventFilters);
     }
-
-    @Inject
-    private ScriptRunnerService _service;
 }

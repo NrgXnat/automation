@@ -9,9 +9,8 @@
 
 package org.nrg.automation.daos;
 
-import org.hibernate.Criteria;
-import org.hibernate.criterion.Restrictions;
 import org.nrg.automation.event.entities.AutomationEventIds;
+import org.nrg.framework.orm.hibernate.QueryBuilder;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -30,12 +29,10 @@ public class AutomationEventIdsDAO extends AutomationEntitiesDAO<AutomationEvent
      *
      * @return the event ids
      */
-    @SuppressWarnings("unchecked")
     public List<AutomationEventIds> getEventIds(String projectId, String srcEventClass, boolean exactMatchExternalId) {
-        final Criteria criteria = getCriteriaForType();
-        addProjectRestrictions(criteria, projectId, exactMatchExternalId);
-        criteria.add(Restrictions.eq("srcEventClass", srcEventClass));
-        return criteria.list();
+        QueryBuilder<AutomationEventIds> queryBuilder = newQueryBuilder();
+        queryBuilder.where(queryBuilder.and(getProjectRestriction(queryBuilder, projectId, exactMatchExternalId), queryBuilder.eq("srcEventClass", srcEventClass)));
+        return queryBuilder.getResults();
     }
 
     /**
@@ -46,10 +43,9 @@ public class AutomationEventIdsDAO extends AutomationEntitiesDAO<AutomationEvent
      *
      * @return the event ids
      */
-    @SuppressWarnings("unchecked")
     public List<AutomationEventIds> getEventIds(String projectId, boolean exactMatchExternalId) {
-        final Criteria criteria = getCriteriaForType();
-        addProjectRestrictions(criteria, projectId, exactMatchExternalId);
-        return criteria.list();
+        QueryBuilder<AutomationEventIds> queryBuilder = newQueryBuilder();
+        queryBuilder.where(queryBuilder.and(getProjectRestriction(queryBuilder, projectId, exactMatchExternalId)));
+        return queryBuilder.getResults();
     }
 }

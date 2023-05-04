@@ -9,11 +9,10 @@
 
 package org.nrg.automation.repositories;
 
+import lombok.extern.slf4j.Slf4j;
 import org.nrg.automation.entities.ScriptTrigger;
 import org.nrg.automation.entities.ScriptTriggerTemplate;
 import org.nrg.framework.orm.hibernate.AbstractHibernateDAO;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -24,18 +23,17 @@ import java.util.List;
  * @author Rick Herrick
  */
 @Repository
+@Slf4j
 public class ScriptTriggerTemplateRepository extends AbstractHibernateDAO<ScriptTriggerTemplate> {
-    private static final Logger _log = LoggerFactory.getLogger(ScriptTriggerTemplateRepository.class);
-
     @SuppressWarnings("unchecked")
     public List<ScriptTriggerTemplate> getTemplatesForEntity(final String entityId) {
-        _log.debug("Finding templates associated with the entity ID {}", entityId);
-        return getSession().createQuery("from org.nrg.automation.entities.ScriptTriggerTemplate as template where :entityId in elements(template.associatedEntities)").setString("entityId", entityId).list();
+        log.debug("Finding templates associated with the entity ID {}", entityId);
+        return getSession().createQuery("from org.nrg.automation.entities.ScriptTriggerTemplate as template where :entityId in elements(template.associatedEntities)").setParameter("entityId", entityId).list();
     }
 
     @SuppressWarnings("unchecked")
     public List<ScriptTriggerTemplate> getTemplatesForTrigger(ScriptTrigger trigger) {
-        _log.debug("Finding templates associated with the trigger {}", trigger.getTriggerId());
-        return getSession().createQuery("from org.nrg.automation.entities.ScriptTriggerTemplate template where :trigger in elements(template.triggers)").setEntity("trigger",  trigger).list();
+        log.debug("Finding templates associated with the trigger {}", trigger.getTriggerId());
+        return getSession().createQuery("from org.nrg.automation.entities.ScriptTriggerTemplate template where :trigger in elements(template.triggers)").setParameter("trigger", trigger).list();
     }
 }

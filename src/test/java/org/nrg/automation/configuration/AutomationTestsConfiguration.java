@@ -28,13 +28,13 @@ import java.util.Collections;
 public class AutomationTestsConfiguration {
     @Bean
     public ScriptRunnerService scriptRunnerService(final ScriptService scriptService, final ScriptTriggerService triggerService) {
-        return new DefaultScriptRunnerService(scriptService, triggerService) {{
-            setRunnerPackages(Collections.singletonList("org.nrg.automation.runners"));
-        }};
+        DefaultScriptRunnerService service = new DefaultScriptRunnerService(scriptService, triggerService);
+        service.setRunnerPackages(Collections.singletonList("org.nrg.automation.runners"));
+        return service;
     }
 
     @Bean
     public HibernateEntityPackageList nrgAutomationEntityPackages() {
-        return new HibernateEntityPackageList("org.nrg.automation.entities");
+        return new HibernateEntityPackageList("org.nrg.automation.entities", "org.nrg.automation.event.entities", "org.nrg.framework.event.entities");
     }
 }

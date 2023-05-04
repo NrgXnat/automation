@@ -9,26 +9,24 @@
 
 package org.nrg.automation.event.entities;
 
-import java.io.Serializable;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.util.Arrays;
-import java.util.List;
+import org.nrg.automation.event.AutomationEventImplementerI;
+import org.nrg.framework.event.Filterable;
+import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
 
 import javax.persistence.CollectionTable;
+import javax.persistence.Column;
 import javax.persistence.ElementCollection;
 import javax.persistence.Entity;
 import javax.persistence.FetchType;
+import javax.persistence.JoinColumn;
 import javax.persistence.Table;
 import javax.persistence.UniqueConstraint;
-
-import com.google.common.base.Joiner;
-
-import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
-import org.nrg.automation.event.AutomationEventImplementerI;
-import org.nrg.framework.event.Filterable;
-
-import com.google.common.collect.Lists;
+import java.io.Serializable;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * The Class AutomationFilters.
@@ -73,12 +71,12 @@ public class AutomationFilters extends AbstractHibernateEntity implements Serial
      */
     public AutomationFilters(AutomationEventImplementerI eventData, String field) {
         this();
-        this.externalId = eventData.getExternalId();
+        this.externalId    = eventData.getExternalId();
         this.srcEventClass = eventData.getSrcEventClass();
         final Class<? extends AutomationEventImplementerI> clazz = eventData.getClass();
-        for (final Method method : Arrays.asList(clazz.getMethods())) {
+        for (final Method method : clazz.getMethods()) {
             if (method.isAnnotationPresent(Filterable.class) && method.getName().substring(0, 3).equalsIgnoreCase("get")) {
-                final char c[] = method.getName().substring(3).toCharArray();
+                final char[] c = method.getName().substring(3).toCharArray();
                 c[0] = Character.toLowerCase(c[0]);
                 final String column = new String(c);
                 if (!column.equalsIgnoreCase(field)) {
@@ -87,10 +85,8 @@ public class AutomationFilters extends AbstractHibernateEntity implements Serial
                 try {
                     final String value = method.invoke(eventData).toString();
                     if (value != null && value.length() > 0) {
-                        final List<String> values = Lists.newArrayList();
-                        values.add(value);
-                        this.setField(column);
-                        this.setValues(values);
+                        setField(column);
+                        setValues(new ArrayList<>(Collections.singletonList(value)));
                     }
                 } catch (IllegalAccessException | IllegalArgumentException | InvocationTargetException e) {
                     // Do nothing for now
@@ -104,6 +100,7 @@ public class AutomationFilters extends AbstractHibernateEntity implements Serial
      *
      * @param externalId the new external id
      */
+    @SuppressWarnings("unused")
     public void setExternalId(String externalId) {
         this.externalId = externalId;
     }
@@ -113,6 +110,7 @@ public class AutomationFilters extends AbstractHibernateEntity implements Serial
      *
      * @return the external id
      */
+    @SuppressWarnings("unused")
     public String getExternalId() {
         return this.externalId;
     }
@@ -159,6 +157,7 @@ public class AutomationFilters extends AbstractHibernateEntity implements Serial
      * @return the values
      */
     @ElementCollection(fetch = FetchType.EAGER)
+    @Column(name = "\"values\"") // Required to work with H2 for unit tests
     @CollectionTable
     public List<String> getValues() {
         return values;
@@ -179,6 +178,6 @@ public class AutomationFilters extends AbstractHibernateEntity implements Serial
                "externalId='" + externalId + '\'' +
                ", srcEventClass='" + srcEventClass + '\'' +
                ", field='" + field + '\'' +
-               ", values=" + Joiner.on(", ").join(values) + '}';
+               ", values=" + String.join(", ", values) + '}';
     }
 }

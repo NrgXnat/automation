@@ -9,14 +9,19 @@
 
 package org.nrg.automation.entities;
 
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections.SetUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
 import org.nrg.framework.orm.hibernate.annotations.Auditable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import javax.persistence.*;
+import javax.persistence.Cacheable;
+import javax.persistence.ElementCollection;
+import javax.persistence.Entity;
+import javax.persistence.FetchType;
+import javax.persistence.ManyToMany;
+import javax.persistence.Table;
+import javax.persistence.UniqueConstraint;
 import java.util.Set;
 
 /**
@@ -27,12 +32,13 @@ import java.util.Set;
 @Auditable
 @Entity
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"templateId", "disabled"}))
-@Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
+@Cacheable
+@Slf4j
 public class ScriptTriggerTemplate extends AbstractHibernateEntity {
 
     @SuppressWarnings("unused")
     public ScriptTriggerTemplate() {
-        _log.debug("Creating a default ScriptTriggerTemplate object.");
+        log.debug("Creating a default ScriptTriggerTemplate object.");
     }
 
     @SuppressWarnings("unused")
@@ -50,7 +56,7 @@ public class ScriptTriggerTemplate extends AbstractHibernateEntity {
         setDescription(description);
         setTriggers(triggers);
         setAssociatedEntities(associatedEntities);
-        _log.debug("Creating a ScriptTriggerTemplate using values: {}", toString());
+        log.debug("Creating a ScriptTriggerTemplate using values: {}", this);
     }
 
     public String getTemplateId() {
@@ -81,6 +87,7 @@ public class ScriptTriggerTemplate extends AbstractHibernateEntity {
     /**
      * For the current iteration of this API, associated entities are always the project data info attribute for an XNAT
      * project.
+     *
      * @return A set of project IDs in the form of the project data info ID.
      */
     @ElementCollection(fetch = FetchType.EAGER)
@@ -95,24 +102,23 @@ public class ScriptTriggerTemplate extends AbstractHibernateEntity {
     @Override
     public String toString() {
         return "ScriptTriggerTemplate{" +
-                "templateId='" + _templateId + '\'' +
-                ", description='" + _description + '\'' +
-                ", triggers=" + _triggers +
-                ", associatedEntities=" + _associatedEntities +
-                '}';
+               "templateId='" + _templateId + '\'' +
+               ", description='" + _description + '\'' +
+               ", triggers=" + _triggers +
+               ", associatedEntities=" + _associatedEntities +
+               '}';
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof ScriptTriggerTemplate)) return false;
-
-        ScriptTriggerTemplate template = (ScriptTriggerTemplate) o;
-
-        return _templateId.equals(template._templateId) &&
-                !(_associatedEntities != null ? !_associatedEntities.equals(template._associatedEntities) : template._associatedEntities != null) &&
-                !(_description != null ? !_description.equals(template._description) : template._description != null) &&
-                !(_triggers != null ? !_triggers.equals(template._triggers) : template._triggers != null);
+    public boolean equals(final Object object) {
+        if (!super.equals(object)) {
+            return false;
+        }
+        ScriptTriggerTemplate template = (ScriptTriggerTemplate) object;
+        return StringUtils.equals(_templateId, template.getTemplateId()) &&
+               StringUtils.equals(_description, template.getDescription()) &&
+               SetUtils.isEqualSet(_associatedEntities, template.getAssociatedEntities()) &&
+               SetUtils.isEqualSet(_triggers, template.getTriggers());
     }
 
     @Override
@@ -125,10 +131,9 @@ public class ScriptTriggerTemplate extends AbstractHibernateEntity {
     }
 
     private static final long serialVersionUID = -6493849436022689689L;
-    private static final Logger _log = LoggerFactory.getLogger(ScriptTriggerTemplate.class);
 
-    private String _templateId;
-    private String _description;
+    private String             _templateId;
+    private String             _description;
     private Set<ScriptTrigger> _triggers;
-    private Set<String> _associatedEntities;
+    private Set<String>        _associatedEntities;
 }

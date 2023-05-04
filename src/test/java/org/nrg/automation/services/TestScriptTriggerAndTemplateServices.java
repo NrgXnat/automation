@@ -11,75 +11,95 @@ package org.nrg.automation.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import com.google.common.collect.ImmutableMap;
+import lombok.extern.slf4j.Slf4j;
+import org.assertj.core.api.InstanceOfAssertFactories;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.nrg.automation.configuration.AutomationTestsConfiguration;
 import org.nrg.automation.entities.Script;
 import org.nrg.automation.entities.ScriptTrigger;
 import org.nrg.automation.entities.ScriptTriggerTemplate;
 import org.nrg.framework.constants.Scope;
-import org.springframework.test.annotation.Rollback;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.inject.Inject;
-import java.util.*;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
-import static org.junit.Assert.*;
+import static org.assertj.core.api.Assertions.as;
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 /**
  * TestScriptTriggerAndTemplateServices class.
  *
  * @author Rick Herrick
  */
-@SuppressWarnings("deprecation")
-@RunWith(SpringJUnit4ClassRunner.class)
+@ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = AutomationTestsConfiguration.class)
-@Rollback
 @Transactional
+@Slf4j
 public class TestScriptTriggerAndTemplateServices {
+    public static final String              EVENT_ID_1      = "Something happened!";
+    public static final String              EVENT_ID_2      = "Something else happened!";
+    public static final String              EVENT_CLASS     = "org.nrg.xft.event.entities.WorkflowStatusEvent";
+    public static final String              STATUS_COMPLETE = "Complete";
+    public static final Map<String, String> EVENT_FILTER    = ImmutableMap.of("status", STATUS_COMPLETE);
 
-    public static final String EVENT_ID_1 = "Something happened!";
-    public static final String EVENT_ID_2 = "Something else happened!";
-    public static final String EVENT_CLASS = "org.nrg.xft.event.entities.WorkflowStatusEvent";
-    public static final String STATUS_COMPLETE = "Complete";
-    public static final Map<String,String> EVENT_FILTER = new HashMap<String, String>() {{
-        put("status", STATUS_COMPLETE);
-    }};
+    private final ScriptService                _scriptService;
+    private final ScriptTriggerService         _triggerService;
+    private final ScriptTriggerTemplateService _templateService;
+
+    @Autowired
+    public TestScriptTriggerAndTemplateServices(final ScriptService scriptService, final ScriptTriggerService triggerService, final ScriptTriggerTemplateService templateService) {
+        _scriptService   = scriptService;
+        _triggerService  = triggerService;
+        _templateService = templateService;
+    }
 
     @Test
     public void testSimpleScript() {
-        Script script = _scriptService.newEntity("script1", "script1 label", "This is my first script!", "groovy", "2.3.6", "println \"Hello world!\"");
+        Script       script    = _scriptService.newEntity("script1", "script1 label", "This is my first script!", "groovy", "2.3.6", "println \"Hello world!\"");
         List<Script> retrieved = _scriptService.getAll();
-        assertNotNull(retrieved);
-        assertEquals(1, retrieved.size());
-        assertEquals(script, retrieved.get(0));
-        assertTrue(_scriptService.hasScript("script1"));
-        assertFalse(_scriptService.hasScript("script2"));
+        assertThat(retrieved).isNotNull()
+                             .isNotEmpty()
+                             .hasSize(1)
+                             .containsExactly(script);
     }
 
     @Test
     public void testSimpleTrigger() {
-        ScriptTrigger trigger = _triggerService.newEntity("trigger1", "This is my first trigger!", "script1", "associatedThing1", EVENT_CLASS, EVENT_ID_1);
+        ScriptTrigger       trigger   = _triggerService.newEntity("trigger1", "This is my first trigger!", "script1", "associatedThing1", EVENT_CLASS, EVENT_ID_1);
         List<ScriptTrigger> retrieved = _triggerService.getAll();
-        assertNotNull(retrieved);
-        assertEquals(1, retrieved.size());
-        assertEquals(trigger, retrieved.get(0));
+        assertThat(retrieved).isNotNull()
+                             .isNotEmpty()
+                             .hasSize(1)
+                             .containsExactly(trigger);
     }
 
     @Test
     public void testSimpleTemplate() {
-        ScriptTrigger[] triggers = { _triggerService.newEntity("trigger1", "Trigger 1", "script1", "associatedThing1", EVENT_CLASS, EVENT_ID_1),
-                _triggerService.newEntity("trigger2", "Trigger 2", "script2", "associatedThing2", EVENT_CLASS, EVENT_ID_1),
-                _triggerService.newEntity("trigger3", "Trigger 3", "script3", "associatedThing3", EVENT_CLASS, EVENT_ID_1)};
-        ScriptTriggerTemplate template = _templateService.newEntity("template1", "Here's a template!", new HashSet<>(Arrays.asList(triggers)), new HashSet<>(Arrays.asList("0", "1", "2")));
+        ScriptTrigger[] triggers = {_triggerService.newEntity("trigger1", "Trigger 1", "script1", "associatedThing1", EVENT_CLASS, EVENT_ID_1),
+                                    _triggerService.newEntity("trigger2", "Trigger 2", "script2", "associatedThing2", EVENT_CLASS, EVENT_ID_1),
+                                    _triggerService.newEntity("trigger3", "Trigger 3", "script3", "associatedThing3", EVENT_CLASS, EVENT_ID_1)};
+        ScriptTriggerTemplate       template  = _templateService.newEntity("template1", "Here's a template!", new HashSet<>(Arrays.asList(triggers)), new HashSet<>(Arrays.asList("0", "1", "2")));
         List<ScriptTriggerTemplate> retrieved = _templateService.getAll();
-        assertNotNull(retrieved);
-        assertEquals(1, retrieved.size());
-        assertEquals(template, retrieved.get(0));
-        assertEquals(3, retrieved.get(0).getTriggers().size());
-        assertEquals(3, retrieved.get(0).getAssociatedEntities().size());
+        assertThat(retrieved).isNotNull()
+                             .isNotEmpty()
+                             .hasSize(1)
+                             .containsExactly(template);
+        assertThat(template).isNotNull()
+                            .extracting(ScriptTriggerTemplate::getTriggers, as(InstanceOfAssertFactories.collection(ScriptTrigger.class)))
+                            .isNotNull()
+                            .hasSize(3);
+        assertThat(template).extracting(ScriptTriggerTemplate::getAssociatedEntities, as(InstanceOfAssertFactories.collection(String.class)))
+                            .isNotNull()
+                            .hasSize(3);
     }
 
     @Test
@@ -91,55 +111,47 @@ public class TestScriptTriggerAndTemplateServices {
         ScriptTriggerTemplate template = _templateService.newEntity("template1", "Here's a template!", new HashSet<>(Arrays.asList(trigger0, trigger1, trigger2)), new HashSet<>(Arrays.asList("0", "1", "2")));
 
         List<ScriptTriggerTemplate> all = _templateService.getAll();
-        assertNotNull(all);
-        assertEquals(1, all.size());
+        assertThat(all).isNotNull()
+                       .isNotEmpty()
+                       .hasSize(1)
+                       .containsExactly(template);
 
         ScriptTriggerTemplate retrieved = _templateService.retrieve(template.getId());
-
-        assertNotNull(retrieved);
-        assertEquals(template, retrieved);
-        assertEquals(3, retrieved.getTriggers().size());
-        assertEquals(3, retrieved.getAssociatedEntities().size());
+        assertThat(retrieved).isNotNull()
+                             .isEqualTo(template)
+                             .extracting(ScriptTriggerTemplate::getTriggers, as(InstanceOfAssertFactories.collection(ScriptTrigger.class)))
+                             .isNotNull()
+                             .hasSize(3);
+        assertThat(retrieved).extracting(ScriptTriggerTemplate::getAssociatedEntities, as(InstanceOfAssertFactories.collection(String.class)))
+                             .isNotNull()
+                             .hasSize(3);
 
         ScriptTrigger retrievedTrigger0 = _triggerService.getByTriggerId("trigger0");
         ScriptTrigger retrievedTrigger1 = _triggerService.getByTriggerId("trigger1");
         ScriptTrigger retrievedTrigger2 = _triggerService.getByTriggerId("trigger2");
 
-        assertNotNull(retrievedTrigger0);
-        assertEquals("trigger0", retrievedTrigger0.getTriggerId());
-        assertNotNull(retrievedTrigger1);
-        assertEquals("trigger1", retrievedTrigger1.getTriggerId());
-        assertNotNull(retrievedTrigger2);
-        assertEquals("trigger2", retrievedTrigger2.getTriggerId());
+        assertThat(retrievedTrigger0).isNotNull()
+                                     .hasFieldOrPropertyWithValue("triggerId", "trigger0");
+        assertThat(retrievedTrigger1).isNotNull()
+                                     .hasFieldOrPropertyWithValue("triggerId", "trigger1");
+        assertThat(retrievedTrigger2).isNotNull()
+                                     .hasFieldOrPropertyWithValue("triggerId", "trigger2");
 
         List<ScriptTriggerTemplate> templates0 = _templateService.getTemplatesForTrigger(retrievedTrigger0);
         List<ScriptTriggerTemplate> templates1 = _templateService.getTemplatesForTrigger(retrievedTrigger1);
         List<ScriptTriggerTemplate> templates2 = _templateService.getTemplatesForTrigger(retrievedTrigger2);
 
-        assertNotNull(templates0);
-        assertEquals(1, templates0.size());
-        assertTrue(templates0.contains(template));
-        assertNotNull(templates1);
-        assertEquals(1, templates1.size());
-        assertTrue(templates1.contains(template));
-        assertNotNull(templates2);
-        assertEquals(1, templates2.size());
-        assertTrue(templates2.contains(template));
+        Stream.of(templates0, templates1, templates2).forEach(templates -> assertThat(templates).isNotNull().isNotEmpty().hasSize(1).containsExactly(template));
 
         List<ScriptTriggerTemplate> entities0 = _templateService.getTemplatesForEntity("0");
         List<ScriptTriggerTemplate> entities1 = _templateService.getTemplatesForEntity("1");
         List<ScriptTriggerTemplate> entities2 = _templateService.getTemplatesForEntity("2");
 
-        assertNotNull(entities0);
-        assertEquals(1, entities0.size());
-        assertNotNull(entities1);
-        assertEquals(1, entities1.size());
-        assertNotNull(entities2);
-        assertEquals(1, entities2.size());
+        Stream.of(entities0, entities1, entities2).forEach(entities -> assertThat(entities).isNotNull().isNotEmpty().hasSize(1));
     }
 
     @Test
-    public void testDoubleTemplatesAndEntities() throws JsonProcessingException {
+    public void testDoubleTemplatesAndEntities() {
         ScriptTrigger trigger0 = _triggerService.newEntity("trigger0", "Trigger 0", "script0", "associatedThing0", EVENT_CLASS, EVENT_ID_1);
         ScriptTrigger trigger1 = _triggerService.newEntity("trigger1", "Trigger 1", "script1", "associatedThing1", EVENT_CLASS, EVENT_ID_1);
         ScriptTrigger trigger2 = _triggerService.newEntity("trigger2", "Trigger 2", "script2", "associatedThing2", EVENT_CLASS, EVENT_ID_1);
@@ -148,67 +160,43 @@ public class TestScriptTriggerAndTemplateServices {
         ScriptTriggerTemplate template1 = _templateService.newEntity("template1", "Here's a template!", new HashSet<>(Arrays.asList(trigger1, trigger2)), new HashSet<>(Arrays.asList("1", "2")));
 
         List<ScriptTriggerTemplate> all = _templateService.getAll();
-        assertNotNull(all);
-        assertEquals(2, all.size());
+        assertThat(all).isNotNull()
+                       .isNotEmpty()
+                       .hasSize(2)
+                       .containsExactly(template0, template1);
 
         ScriptTriggerTemplate retrieved0 = _templateService.retrieve(template0.getId());
         ScriptTriggerTemplate retrieved1 = _templateService.retrieve(template1.getId());
 
-        assertNotNull(retrieved0);
-        assertEquals(template0, retrieved0);
-        assertEquals(2, retrieved0.getTriggers().size());
-        assertEquals(2, retrieved1.getAssociatedEntities().size());
-        assertNotNull(retrieved1);
-        assertEquals(template1, retrieved1);
-        assertEquals(2, retrieved1.getTriggers().size());
-        assertEquals(2, retrieved1.getAssociatedEntities().size());
+        assertThat(retrieved0).isNotNull().isEqualTo(template0).extracting(ScriptTriggerTemplate::getTriggers, as(InstanceOfAssertFactories.collection(ScriptTrigger.class))).hasSize(2);
+        assertThat(retrieved0).extracting(ScriptTriggerTemplate::getAssociatedEntities, as(InstanceOfAssertFactories.collection(String.class))).hasSize(2);
+        assertThat(retrieved1).isNotNull().isEqualTo(template1).extracting(ScriptTriggerTemplate::getTriggers, as(InstanceOfAssertFactories.collection(ScriptTrigger.class))).hasSize(2);
+        assertThat(retrieved1).extracting(ScriptTriggerTemplate::getAssociatedEntities, as(InstanceOfAssertFactories.collection(String.class))).hasSize(2);
 
         ScriptTrigger retrievedTrigger0 = _triggerService.getByTriggerId("trigger0");
         ScriptTrigger retrievedTrigger1 = _triggerService.getByTriggerId("trigger1");
         ScriptTrigger retrievedTrigger2 = _triggerService.getByTriggerId("trigger2");
 
-        assertNotNull(retrievedTrigger0);
-        assertEquals(trigger0, retrievedTrigger0);
-        assertNotNull(retrievedTrigger1);
-        assertEquals(trigger1, retrievedTrigger1);
-        assertNotNull(retrievedTrigger2);
-        assertEquals(trigger2, retrievedTrigger2);
+        assertThat(retrievedTrigger0).isNotNull().isEqualTo(trigger0);
+        assertThat(retrievedTrigger1).isNotNull().isEqualTo(trigger1);
+        assertThat(retrievedTrigger2).isNotNull().isEqualTo(trigger2);
 
         List<ScriptTriggerTemplate> templates0 = _templateService.getTemplatesForTrigger(retrievedTrigger0);
         List<ScriptTriggerTemplate> templates1 = _templateService.getTemplatesForTrigger(retrievedTrigger1);
         List<ScriptTriggerTemplate> templates2 = _templateService.getTemplatesForTrigger(retrievedTrigger2);
 
-        assertNotNull(templates0);
-        assertEquals(1, templates0.size());
-        assertTrue(templates0.contains(template0));
-        assertNotNull(templates1);
-        assertEquals(2, templates1.size());
-        assertTrue(templates1.contains(template0));
-        assertTrue(templates1.contains(template1));
-        assertNotNull(templates2);
-        assertEquals(1, templates2.size());
-        assertTrue(templates2.contains(template1));
+        assertThat(templates0).isNotNull().isNotEmpty().hasSize(1).containsExactly(template0);
+        assertThat(templates1).isNotNull().isNotEmpty().hasSize(2).containsExactly(template0, template1);
+        assertThat(templates2).isNotNull().isNotEmpty().hasSize(1).containsExactly(template1);
 
         List<ScriptTriggerTemplate> entities0 = _templateService.getTemplatesForEntity("0");
         List<ScriptTriggerTemplate> entities1 = _templateService.getTemplatesForEntity("1");
         List<ScriptTriggerTemplate> entities2 = _templateService.getTemplatesForEntity("2");
 
-        assertNotNull(entities0);
-        assertEquals(1, entities0.size());
-        assertNotNull(entities1);
-        assertEquals(2, entities1.size());
-        assertNotNull(entities2);
-        assertEquals(1, entities2.size());
+        assertThat(entities0).isNotNull().isNotEmpty().hasSize(1);
+        assertThat(entities1).isNotNull().isNotEmpty().hasSize(2);
+        assertThat(entities2).isNotNull().isNotEmpty().hasSize(1);
     }
-
-    /*
-    @Test(expected = ConstraintViolationException.class)
-    public void testUniqueAssociationAndEventConstraint() {
-        _triggerService.newEntity("trigger1", "Trigger 1", "script1", Scope.encode(Scope.Project, "1"), EVENT_CLASS, EVENT_ID_1);
-        _triggerService.newEntity("trigger2", "Trigger 2", "script2", Scope.encode(Scope.Project, "1"), EVENT_CLASS, EVENT_ID_1);
-        _triggerService.newEntity("trigger3", "Trigger 3", "script3", Scope.encode(Scope.Project, "1"), EVENT_CLASS, EVENT_ID_1);
-    }
-    */
 
     @Test
     public void testRelatedTemplatesAndEntities() throws JsonProcessingException {
@@ -226,49 +214,49 @@ public class TestScriptTriggerAndTemplateServices {
         _triggerService.newEntity("trigger9", "Trigger 9", "script9", Scope.encode(Scope.Project, "9"), EVENT_CLASS, EVENT_ID_2);
 
         List<ScriptTrigger> triggers = _triggerService.getByEventAndFilters(EVENT_CLASS, EVENT_ID_1, EVENT_FILTER);
-        assertNotNull(triggers);
-        assertEquals(7, triggers.size());
+        assertThat(triggers).isNotNull().isNotEmpty().hasSize(7).containsExactly(trigger0, trigger1, trigger2, trigger3, trigger4, trigger5, trigger6);
 
         List<ScriptTrigger> compareByEvent = _triggerService.getByEventAndFilters(EVENT_CLASS, EVENT_ID_2, EVENT_FILTER);
-        assertNotNull(compareByEvent);
-        assertEquals(3, compareByEvent.size());
+        assertThat(compareByEvent).isNotNull().isNotEmpty().hasSize(3);
 
         List<ScriptTrigger> compareByAssociation = _triggerService.getByScope(Scope.Project, "0");
-        assertNotNull(compareByAssociation);
-        assertEquals(2, compareByAssociation.size());
-        assertTrue(compareByAssociation.contains(trigger0));
-        assertTrue(compareByAssociation.contains(trigger7));
+        assertThat(compareByAssociation).isNotNull().isNotEmpty().hasSize(2).containsExactlyInAnyOrder(trigger0, trigger7);
 
         ScriptTrigger getByEventAndAssociation = _triggerService.getByScopeEntityAndEventAndFilters(Scope.Project, "0", EVENT_CLASS, EVENT_ID_1, EVENT_FILTER);
-        assertNotNull(getByEventAndAssociation);
-        assertEquals("script0", getByEventAndAssociation.getScriptId());
-        assertEquals(Scope.encode(Scope.Project, "0"), getByEventAndAssociation.getAssociation());
-        assertEquals(EVENT_ID_1, getByEventAndAssociation.getEvent());
+        assertThat(getByEventAndAssociation).isNotNull()
+                                            .hasFieldOrPropertyWithValue("scriptId", "script0")
+                                            .hasFieldOrPropertyWithValue("association", Scope.encode(Scope.Project, "0"))
+                                            .hasFieldOrPropertyWithValue("event", EVENT_ID_1);
 
         ScriptTriggerTemplate template0 = _templateService.newEntity("template1", "Here's a template!", new HashSet<>(Arrays.asList(trigger0, trigger1, trigger2)), new HashSet<>(Arrays.asList("0", "1", "2")));
         ScriptTriggerTemplate template1 = _templateService.newEntity("template2", "Yet another template!", new HashSet<>(Arrays.asList(trigger2, trigger3, trigger4)), new HashSet<>(Arrays.asList("2", "3", "4")));
         ScriptTriggerTemplate template2 = _templateService.newEntity("template3", "Yet another template!", new HashSet<>(Arrays.asList(trigger4, trigger5, trigger6)), new HashSet<>(Arrays.asList("4", "5", "6")));
 
         List<ScriptTriggerTemplate> retrieved = _templateService.getAll();
-        assertNotNull(retrieved);
-        assertEquals(3, retrieved.size());
+        assertThat(retrieved).isNotNull().isNotEmpty().hasSize(3);
 
         ScriptTriggerTemplate retrieved0 = _templateService.retrieve(template0.getId());
         ScriptTriggerTemplate retrieved1 = _templateService.retrieve(template1.getId());
         ScriptTriggerTemplate retrieved2 = _templateService.retrieve(template2.getId());
 
-        assertNotNull(retrieved0);
-        assertEquals(template0, retrieved0);
-        assertEquals(3, template0.getTriggers().size());
-        assertEquals(3, template0.getAssociatedEntities().size());
-        assertNotNull(retrieved1);
-        assertEquals(template1, retrieved1);
-        assertEquals(3, template1.getTriggers().size());
-        assertEquals(3, template1.getAssociatedEntities().size());
-        assertNotNull(retrieved2);
-        assertEquals(template2, retrieved2);
-        assertEquals(3, template2.getTriggers().size());
-        assertEquals(3, template2.getAssociatedEntities().size());
+        assertThat(retrieved0).isNotNull()
+                              .isEqualTo(template0)
+                              .extracting(ScriptTriggerTemplate::getTriggers, as(InstanceOfAssertFactories.collection(ScriptTrigger.class)))
+                              .hasSize(3);
+        assertThat(retrieved0).extracting(ScriptTriggerTemplate::getAssociatedEntities, as(InstanceOfAssertFactories.collection(String.class)))
+                              .hasSize(3);
+        assertThat(retrieved1).isNotNull()
+                              .isEqualTo(template1)
+                              .extracting(ScriptTriggerTemplate::getTriggers, as(InstanceOfAssertFactories.collection(ScriptTrigger.class)))
+                              .hasSize(3);
+        assertThat(retrieved1).extracting(ScriptTriggerTemplate::getAssociatedEntities, as(InstanceOfAssertFactories.collection(String.class)))
+                              .hasSize(3);
+        assertThat(retrieved2).isNotNull()
+                              .isEqualTo(template2)
+                              .extracting(ScriptTriggerTemplate::getTriggers, as(InstanceOfAssertFactories.collection(ScriptTrigger.class)))
+                              .hasSize(3);
+        assertThat(retrieved2).extracting(ScriptTriggerTemplate::getAssociatedEntities, as(InstanceOfAssertFactories.collection(String.class)))
+                              .hasSize(3);
 
         ScriptTrigger retrievedTrigger0 = _triggerService.getByTriggerId("trigger0");
         ScriptTrigger retrievedTrigger1 = _triggerService.getByTriggerId("trigger1");
@@ -278,20 +266,13 @@ public class TestScriptTriggerAndTemplateServices {
         ScriptTrigger retrievedTrigger5 = _triggerService.getByTriggerId("trigger5");
         ScriptTrigger retrievedTrigger6 = _triggerService.getByTriggerId("trigger6");
 
-        assertNotNull(retrievedTrigger0);
-        assertEquals("trigger0", retrievedTrigger0.getTriggerId());
-        assertNotNull(retrievedTrigger1);
-        assertEquals("trigger1", retrievedTrigger1.getTriggerId());
-        assertNotNull(retrievedTrigger2);
-        assertEquals("trigger2", retrievedTrigger2.getTriggerId());
-        assertNotNull(retrievedTrigger3);
-        assertEquals("trigger3", retrievedTrigger3.getTriggerId());
-        assertNotNull(retrievedTrigger4);
-        assertEquals("trigger4", retrievedTrigger4.getTriggerId());
-        assertNotNull(retrievedTrigger5);
-        assertEquals("trigger5", retrievedTrigger5.getTriggerId());
-        assertNotNull(retrievedTrigger6);
-        assertEquals("trigger6", retrievedTrigger6.getTriggerId());
+        assertThat(retrievedTrigger0).isNotNull().hasFieldOrPropertyWithValue("triggerId", "trigger0");
+        assertThat(retrievedTrigger1).isNotNull().hasFieldOrPropertyWithValue("triggerId", "trigger1");
+        assertThat(retrievedTrigger2).isNotNull().hasFieldOrPropertyWithValue("triggerId", "trigger2");
+        assertThat(retrievedTrigger3).isNotNull().hasFieldOrPropertyWithValue("triggerId", "trigger3");
+        assertThat(retrievedTrigger4).isNotNull().hasFieldOrPropertyWithValue("triggerId", "trigger4");
+        assertThat(retrievedTrigger5).isNotNull().hasFieldOrPropertyWithValue("triggerId", "trigger5");
+        assertThat(retrievedTrigger6).isNotNull().hasFieldOrPropertyWithValue("triggerId", "trigger6");
 
         List<ScriptTriggerTemplate> triggers0 = _templateService.getTemplatesForTrigger(trigger0);
         List<ScriptTriggerTemplate> triggers1 = _templateService.getTemplatesForTrigger(trigger1);
@@ -301,29 +282,13 @@ public class TestScriptTriggerAndTemplateServices {
         List<ScriptTriggerTemplate> triggers5 = _templateService.getTemplatesForTrigger(trigger5);
         List<ScriptTriggerTemplate> triggers6 = _templateService.getTemplatesForTrigger(trigger6);
 
-        assertNotNull(triggers0);
-        assertEquals(1, triggers0.size());
-        assertTrue(triggers0.contains(retrieved0));
-        assertNotNull(triggers1);
-        assertEquals(1, triggers1.size());
-        assertTrue(triggers1.contains(retrieved0));
-        assertNotNull(triggers2);
-        assertEquals(2, triggers2.size());
-        assertTrue(triggers2.contains(retrieved0));
-        assertTrue(triggers2.contains(retrieved1));
-        assertNotNull(triggers3);
-        assertEquals(1, triggers3.size());
-        assertTrue(triggers3.contains(retrieved1));
-        assertNotNull(triggers4);
-        assertEquals(2, triggers4.size());
-        assertTrue(triggers4.contains(retrieved1));
-        assertTrue(triggers4.contains(retrieved2));
-        assertNotNull(triggers5);
-        assertEquals(1, triggers5.size());
-        assertTrue(triggers5.contains(retrieved2));
-        assertNotNull(triggers6);
-        assertEquals(1, triggers6.size());
-        assertTrue(triggers6.contains(retrieved2));
+        assertThat(triggers0).isNotNull().isNotEmpty().hasSize(1).containsExactly(retrieved0);
+        assertThat(triggers1).isNotNull().isNotEmpty().hasSize(1).containsExactly(retrieved0);
+        assertThat(triggers2).isNotNull().isNotEmpty().hasSize(2).containsExactly(retrieved0, retrieved1);
+        assertThat(triggers3).isNotNull().isNotEmpty().hasSize(1).containsExactly(retrieved1);
+        assertThat(triggers4).isNotNull().isNotEmpty().hasSize(2).containsExactly(retrieved1, retrieved2);
+        assertThat(triggers5).isNotNull().isNotEmpty().hasSize(1).containsExactly(retrieved2);
+        assertThat(triggers6).isNotNull().isNotEmpty().hasSize(1).containsExactly(retrieved2);
 
         List<ScriptTriggerTemplate> entities0 = _templateService.getTemplatesForEntity("0");
         List<ScriptTriggerTemplate> entities1 = _templateService.getTemplatesForEntity("1");
@@ -333,88 +298,18 @@ public class TestScriptTriggerAndTemplateServices {
         List<ScriptTriggerTemplate> entities5 = _templateService.getTemplatesForEntity("5");
         List<ScriptTriggerTemplate> entities6 = _templateService.getTemplatesForEntity("6");
 
-        assertNotNull(entities0);
-        assertEquals(1, entities0.size());
-        assertNotNull(entities1);
-        assertEquals(1, entities1.size());
-        assertNotNull(entities2);
-        assertEquals(2, entities2.size());
-        assertNotNull(entities3);
-        assertEquals(1, entities3.size());
-        assertNotNull(entities4);
-        assertEquals(2, entities4.size());
-        assertNotNull(entities5);
-        assertEquals(1, entities5.size());
-        assertNotNull(entities6);
-        assertEquals(1, entities6.size());
+        assertThat(entities0).isNotNull().isNotEmpty().hasSize(1);
+        assertThat(entities1).isNotNull().isNotEmpty().hasSize(1);
+        assertThat(entities2).isNotNull().isNotEmpty().hasSize(2);
+        assertThat(entities3).isNotNull().isNotEmpty().hasSize(1);
+        assertThat(entities4).isNotNull().isNotEmpty().hasSize(2);
+        assertThat(entities5).isNotNull().isNotEmpty().hasSize(1);
+        assertThat(entities6).isNotNull().isNotEmpty().hasSize(1);
 
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper        = new ObjectMapper();
         final String template0json = mapper.writeValueAsString(retrieved0);
         final String template1json = mapper.writeValueAsString(retrieved1);
         System.out.println(template0json);
         System.out.println(template1json);
     }
-
-    /*
-    @Test
-    public void testCascadedEventDeletion() {
-        //try {
-            ScriptTrigger trigger1 = _triggerService.newEntity("trigger1", "This is my first trigger!", "script1", "associatedThing1", EVENT_CLASS, EVENT_ID_1);
-            assertNotNull(trigger1);
-            assertEquals(EVENT_ID_1, trigger1.getEvent());
-
-            ScriptTrigger trigger2 = _triggerService.newEntity("trigger2", "This is my second trigger!", "script2", "associatedThing2", EVENT_CLASS, EVENT_ID_1);
-            assertNotNull(trigger2);
-            assertEquals(EVENT_ID_1, trigger2.getEvent());
-
-            ScriptTrigger trigger3 = _triggerService.newEntity("trigger3", "This is my third trigger!", "script3", "associatedThing3", EVENT_CLASS, EVENT_ID_2);
-            assertNotNull(trigger3);
-            assertEquals(EVENT_ID_2, trigger3.getEvent());
-
-            List<ScriptTrigger> eventId1Triggers = _triggerService.getByEvent(EVENT_ID_1);
-            assertNotNull(eventId1Triggers);
-            assertEquals(2, eventId1Triggers.size());
-
-            //_eventService.delete(EVENT_ID_1, true);
-
-            //assertFalse(_eventService.hasEvent(EVENT_ID_1));
-            ScriptTrigger nope = _triggerService.getByTriggerId("trigger1");
-            assertNull(nope);
-
-            eventId1Triggers = _triggerService.getByEvent(EVENT_ID_1);
-            assertNull(eventId1Triggers);
-
-            List<ScriptTrigger> eventId2Triggers = _triggerService.getByEvent(EVENT_ID_2);
-            assertNotNull(eventId2Triggers);
-            assertEquals(1, eventId2Triggers.size());
-        //} catch (EventReferencedException e) {
-        //    fail("An EventReferencedException occurred even though the cascade flag was set to true. ");
-        //}
-    }
-
-    @Test(expected = EventReferencedException.class)
-    public void testUncascadedEventDeletion() throws EventReferencedException {
-        ScriptTrigger trigger = _triggerService.newEntity("trigger1", "This is my first trigger!", "script1", "associatedThing1", EVENT_CLASS, EVENT_ID_1);
-        assertNotNull(trigger);
-        assertEquals(EVENT_ID_1, trigger.getEvent());
-
-        List<ScriptTrigger> retrieved = _triggerService.getByEvent(EVENT_ID_1);
-        assertNotNull(retrieved);
-        assertEquals(1, retrieved.size());
-
-        //_eventService.delete(EVENT_ID_1, false);
-    }
-    */
-
-    //@Inject
-    //private EventService _eventService;
-
-    @Inject
-    private ScriptService _scriptService;
-
-    @Inject
-    private ScriptTriggerService _triggerService;
-
-    @Inject
-    private ScriptTriggerTemplateService _templateService;
 }

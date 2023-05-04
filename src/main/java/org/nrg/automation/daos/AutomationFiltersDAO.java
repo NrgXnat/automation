@@ -9,21 +9,24 @@
 
 package org.nrg.automation.daos;
 
-import org.hibernate.Criteria;
-import org.hibernate.criterion.Criterion;
-import org.hibernate.criterion.MatchMode;
-import org.hibernate.criterion.Restrictions;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.nrg.automation.event.entities.AutomationFilters;
 import org.springframework.stereotype.Repository;
 
+import javax.persistence.criteria.CriteriaBuilder;
+import javax.persistence.criteria.CriteriaQuery;
+import javax.persistence.criteria.Predicate;
+import javax.persistence.criteria.Root;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * The Class AutomationFiltersDAO.
  */
 @Repository
+@Slf4j
 public class AutomationFiltersDAO extends AutomationEntitiesDAO<AutomationFilters> {
-
     /**
      * Gets the automation filters.
      *
@@ -34,17 +37,9 @@ public class AutomationFiltersDAO extends AutomationEntitiesDAO<AutomationFilter
      *
      * @return the automation filters
      */
-    @SuppressWarnings("rawtypes")
     public AutomationFilters getAutomationFilters(String projectId, String srcEventClass, String column, boolean exactMatchExternalId) {
-        final Criteria criteria = getCriteriaForType();
-        addProjectRestrictions(criteria, projectId, exactMatchExternalId);
-        criteria.add(Restrictions.eq("srcEventClass", srcEventClass));
-        criteria.add(Restrictions.eq("field", column));
-        List oList = criteria.list();
-        if (oList.size() > 0 && oList.get(0) instanceof AutomationFilters) {
-            return (AutomationFilters) oList.get(0);
-        }
-        return null;
+        List<AutomationFilters> filters = getAutomationFiltersImpl(projectId, srcEventClass, column, exactMatchExternalId);
+        return filters == null || filters.isEmpty() ? null : filters.get(0);
     }
 
     /**
@@ -56,12 +51,8 @@ public class AutomationFiltersDAO extends AutomationEntitiesDAO<AutomationFilter
      *
      * @return the automation filters
      */
-    @SuppressWarnings("unchecked")
     public List<AutomationFilters> getAutomationFilters(String projectId, String srcEventClass, boolean exactMatchExternalId) {
-        final Criteria criteria = getCriteriaForType();
-        addProjectRestrictions(criteria, projectId, exactMatchExternalId);
-        criteria.add(Restrictions.eq("srcEventClass", srcEventClass));
-        return criteria.list();
+        return getAutomationFiltersImpl(projectId, srcEventClass, null, exactMatchExternalId);
     }
 
     /**
@@ -72,10 +63,23 @@ public class AutomationFiltersDAO extends AutomationEntitiesDAO<AutomationFilter
      *
      * @return the automation filters
      */
-    @SuppressWarnings("unchecked")
     public List<AutomationFilters> getAutomationFilters(String projectId, boolean exactMatchExternalId) {
-        final Criteria criteria = getCriteriaForType();
-        addProjectRestrictions(criteria, projectId, exactMatchExternalId);
-        return criteria.list();
+        return getAutomationFiltersImpl(projectId, null, null, exactMatchExternalId);
+    }
+
+    private List<AutomationFilters> getAutomationFiltersImpl(String projectId, String srcEventClass, String column, boolean exactMatchExternalId) {
+        CriteriaBuilder                  criteriaBuilder = getEntityManager().getCriteriaBuilder();
+        CriteriaQuery<AutomationFilters> criteriaQuery   = criteriaBuilder.createQuery(AutomationFilters.class);
+
+        Root<AutomationFilters> root       = criteriaQuery.from(AutomationFilters.class);
+        final List<Predicate>   predicates = new ArrayList<>();
+        predicates.add(getProjectRestriction(criteriaBuilder, root, projectId, exactMatchExternalId));
+        if (StringUtils.isNotBlank(srcEventClass)) {
+            predicates.add(criteriaBuilder.equal(root.get("srcEventClass"), srcEventClass));
+        }
+        if (StringUtils.isNotBlank(column)) {
+            predicates.add(criteriaBuilder.equal(root.get("field"), column));
+        }
+        return getEntityManager().createQuery(criteriaQuery.where(criteriaBuilder.and(predicates.toArray(new Predicate[0])))).getResultList();
     }
 }

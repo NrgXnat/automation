@@ -25,10 +25,10 @@ import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
  * The Class AutomationEventIds.
  */
 @Entity
-@SuppressWarnings("serial")
 @Table(uniqueConstraints=@UniqueConstraint(columnNames = { "externalId", "srcEventClass" }))
 public class AutomationEventIds extends AbstractHibernateEntity implements Serializable, Comparable<AutomationEventIds> {
-	
+	private static final long serialVersionUID = -4653382672383299434L;
+
 	/**
 	 * Instantiates a new automation event ids.
 	 */
