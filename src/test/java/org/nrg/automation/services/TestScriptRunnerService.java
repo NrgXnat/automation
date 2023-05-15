@@ -9,12 +9,9 @@
 
 package org.nrg.automation.services;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.ImmutableMap;
 import lombok.extern.slf4j.Slf4j;
 import org.assertj.core.api.InstanceOfAssertFactories;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,10 +21,13 @@ import org.nrg.automation.entities.ScriptOutput;
 import org.nrg.automation.entities.ScriptTrigger;
 import org.nrg.framework.constants.Scope;
 import org.nrg.framework.exceptions.NrgServiceException;
+import org.nrg.framework.services.SerializerService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -42,6 +42,7 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = AutomationTestsConfiguration.class)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @Slf4j
 public class TestScriptRunnerService {
     public static final String                    GROOVY_HELLO_PAYLOAD = "hi there";
@@ -76,35 +77,19 @@ public class TestScriptRunnerService {
     public static final String                    STATUS_COMPLETE      = "Complete";
     public static final Map<String, List<String>> EVENT_FILTERS        = ImmutableMap.<String, List<String>>builder().put("status", Collections.singletonList(STATUS_COMPLETE)).build();
 
-    private final ScriptRunnerService  _runnerService;
-    private final ScriptService        _scriptService;
-    private final ScriptTriggerService _triggerService;
+    private final ScriptRunnerService _runnerService;
+    private final SerializerService   _serializer;
 
     @Autowired
-    public TestScriptRunnerService(final ScriptRunnerService runnerService, final ScriptService scriptService, final ScriptTriggerService triggerService) {
-        _runnerService  = runnerService;
-        _scriptService  = scriptService;
-        _triggerService = triggerService;
-    }
-
-    @AfterEach
-    public void teardown() {
-        _triggerService.getAll().forEach(_triggerService::delete);
-        _scriptService.getAll().forEach(_scriptService::delete);
-        _runnerService.getScripts().stream().map(Script::getScriptId).forEach(scriptId -> {
-            try {
-                _runnerService.deleteScript(scriptId);
-            } catch (NrgServiceException e) {
-                throw new RuntimeException("An error occurred trying to delete the script " + scriptId, e);
-            }
-        });
+    public TestScriptRunnerService(final ScriptRunnerService runnerService, final SerializerService serializer) {
+        _runnerService = runnerService;
+        _serializer    = serializer;
     }
 
     @Test
-    public void testRunnerSerialization() throws JsonProcessingException {
-        final ObjectMapper mapper  = new ObjectMapper();
+    public void testRunnerSerialization() throws IOException {
         final List<String> runners = _runnerService.getRunners();
-        final String       json    = mapper.writeValueAsString(runners);
+        final String       json    = _serializer.toJson(runners);
         assertThat(json).isNotNull().isNotBlank();
     }
 

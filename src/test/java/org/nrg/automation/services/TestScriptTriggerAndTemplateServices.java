@@ -9,8 +9,6 @@
 
 package org.nrg.automation.services;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.ImmutableMap;
 import lombok.extern.slf4j.Slf4j;
 import org.assertj.core.api.InstanceOfAssertFactories;
@@ -21,11 +19,13 @@ import org.nrg.automation.entities.Script;
 import org.nrg.automation.entities.ScriptTrigger;
 import org.nrg.automation.entities.ScriptTriggerTemplate;
 import org.nrg.framework.constants.Scope;
+import org.nrg.framework.services.SerializerService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -42,7 +42,7 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
  */
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = AutomationTestsConfiguration.class)
-@Transactional
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @Slf4j
 public class TestScriptTriggerAndTemplateServices {
     public static final String              EVENT_ID_1      = "Something happened!";
@@ -54,12 +54,14 @@ public class TestScriptTriggerAndTemplateServices {
     private final ScriptService                _scriptService;
     private final ScriptTriggerService         _triggerService;
     private final ScriptTriggerTemplateService _templateService;
+    private final SerializerService            _serializer;
 
     @Autowired
-    public TestScriptTriggerAndTemplateServices(final ScriptService scriptService, final ScriptTriggerService triggerService, final ScriptTriggerTemplateService templateService) {
+    public TestScriptTriggerAndTemplateServices(final ScriptService scriptService, final ScriptTriggerService triggerService, final ScriptTriggerTemplateService templateService, final SerializerService serializer) {
         _scriptService   = scriptService;
         _triggerService  = triggerService;
         _templateService = templateService;
+        _serializer      = serializer;
     }
 
     @Test
@@ -199,7 +201,7 @@ public class TestScriptTriggerAndTemplateServices {
     }
 
     @Test
-    public void testRelatedTemplatesAndEntities() throws JsonProcessingException {
+    public void testRelatedTemplatesAndEntities() throws IOException {
         ScriptTrigger trigger0 = _triggerService.newEntity("trigger0", "Trigger 0", "script0", Scope.encode(Scope.Project, "0"), EVENT_CLASS, EVENT_ID_1);
         ScriptTrigger trigger1 = _triggerService.newEntity("trigger1", "Trigger 1", "script1", Scope.encode(Scope.Project, "1"), EVENT_CLASS, EVENT_ID_1);
         ScriptTrigger trigger2 = _triggerService.newEntity("trigger2", "Trigger 2", "script2", Scope.encode(Scope.Project, "2"), EVENT_CLASS, EVENT_ID_1);
@@ -306,9 +308,8 @@ public class TestScriptTriggerAndTemplateServices {
         assertThat(entities5).isNotNull().isNotEmpty().hasSize(1);
         assertThat(entities6).isNotNull().isNotEmpty().hasSize(1);
 
-        ObjectMapper mapper        = new ObjectMapper();
-        final String template0json = mapper.writeValueAsString(retrieved0);
-        final String template1json = mapper.writeValueAsString(retrieved1);
+        final String template0json = _serializer.toJson(retrieved0);
+        final String template1json = _serializer.toJson(retrieved0);
         System.out.println(template0json);
         System.out.println(template1json);
     }
