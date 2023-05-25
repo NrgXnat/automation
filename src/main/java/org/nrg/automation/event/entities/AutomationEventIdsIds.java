@@ -10,7 +10,6 @@
 package org.nrg.automation.event.entities;
 
 import org.nrg.automation.event.AutomationEventImplementerI;
-import org.nrg.automation.services.AutomationEventIdsService;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
 
 import javax.persistence.Cacheable;
@@ -18,7 +17,6 @@ import javax.persistence.CascadeType;
 import javax.persistence.Entity;
 import javax.persistence.ManyToOne;
 import java.io.Serializable;
-import java.util.List;
 
 
 /**
@@ -38,32 +36,23 @@ public class AutomationEventIdsIds extends AbstractHibernateEntity implements Se
 	/**
 	 * Instantiates a new automation event ids ids.
 	 *
-	 * @param externalId the external id
-	 * @param srcEventClass the src event class
 	 * @param eventId the event id
-	 * @param idsService the ids service
+	 * @param autoEventIds The parent entity
 	 */
-	public AutomationEventIdsIds(String externalId, String srcEventClass, String eventId, AutomationEventIdsService idsService) {
-		List<AutomationEventIds> idsList = idsService .getEventIds(externalId, srcEventClass, true);
-		AutomationEventIds autoEventIds;
-		if (idsList.size()>0) {
-			autoEventIds = idsList.get(0); 
-		} else {
-			autoEventIds = new AutomationEventIds(externalId, srcEventClass);
-		}
-		this.setParentAutomationEventIds(autoEventIds);
-		this.setEventId(eventId);
-		this.setCounter(1L);
+	public AutomationEventIdsIds(String eventId, AutomationEventIds autoEventIds) {
+		setEventId(eventId);
+		setParentAutomationEventIds(autoEventIds);
+		setCounter(1L);
 	}
     
 	/**
 	 * Instantiates a new automation event ids ids.
 	 *
 	 * @param eventData the event data
-	 * @param idsService the ids service
+	 * @param autoEventIds The parent entity
 	 */
-	public AutomationEventIdsIds(AutomationEventImplementerI eventData, AutomationEventIdsService idsService) {
-		this(eventData.getExternalId(), eventData.getSrcEventClass(), eventData.getEventId(), idsService);
+	public AutomationEventIdsIds(AutomationEventImplementerI eventData, AutomationEventIds autoEventIds) {
+		this(eventData.getEventId(), autoEventIds);
 	}
 	
     /**

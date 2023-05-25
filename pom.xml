@@ -190,7 +190,6 @@
     </dependencies>
 
     <build>
-        <finalName>nrg-${project.artifactId}-${project.version}</finalName>
         <plugins>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>

@@ -11,7 +11,6 @@ package org.nrg.automation.services;
 
 import org.nrg.automation.event.AutomationEventImplementerI;
 import org.nrg.automation.event.entities.AutomationEventIds;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -25,7 +24,6 @@ public interface AutomationEventIdsService {
 	 *
 	 * @param e the e
 	 */
-	@Transactional
 	void saveOrUpdate(AutomationEventIds e);
 
 	/**
@@ -36,8 +34,7 @@ public interface AutomationEventIdsService {
 	 * @param exactMatchExternalId the exact match external id
 	 * @return the event ids
 	 */
-	@Transactional
-	List<AutomationEventIds> getEventIds(String projectId, String srcEventClass, boolean exactMatchExternalId);
+	AutomationEventIds getEventIdsByProjectIdAndSrcEventClass(String projectId, String srcEventClass, boolean exactMatchExternalId);
 
 	/**
 	 * Gets the event ids.
@@ -46,7 +43,6 @@ public interface AutomationEventIdsService {
 	 * @param exactMatchExternalId the exact match external id
 	 * @return the event ids
 	 */
-	@Transactional
 	List<AutomationEventIds> getEventIds(String projectId, boolean exactMatchExternalId);
 
 	/**
@@ -55,6 +51,5 @@ public interface AutomationEventIdsService {
 	 * @param eventData the event data
 	 * @return the event ids
 	 */
-	@Transactional
 	List<AutomationEventIds> getEventIds(AutomationEventImplementerI eventData);
 }

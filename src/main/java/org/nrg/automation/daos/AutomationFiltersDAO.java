@@ -68,7 +68,7 @@ public class AutomationFiltersDAO extends AutomationEntitiesDAO<AutomationFilter
     }
 
     private List<AutomationFilters> getAutomationFiltersImpl(String projectId, String srcEventClass, String column, boolean exactMatchExternalId) {
-        CriteriaBuilder                  criteriaBuilder = getEntityManager().getCriteriaBuilder();
+        CriteriaBuilder                  criteriaBuilder = getCriteriaBuilder();
         CriteriaQuery<AutomationFilters> criteriaQuery   = criteriaBuilder.createQuery(AutomationFilters.class);
 
         Root<AutomationFilters> root       = criteriaQuery.from(AutomationFilters.class);
@@ -80,6 +80,6 @@ public class AutomationFiltersDAO extends AutomationEntitiesDAO<AutomationFilter
         if (StringUtils.isNotBlank(column)) {
             predicates.add(criteriaBuilder.equal(root.get("field"), column));
         }
-        return getEntityManager().createQuery(criteriaQuery.where(criteriaBuilder.and(predicates.toArray(new Predicate[0])))).getResultList();
+        return createQuery(criteriaQuery.where(criteriaBuilder.and(predicates.toArray(new Predicate[0])))).getResultList();
     }
 }

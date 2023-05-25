@@ -29,10 +29,13 @@ public class AutomationEventIdsDAO extends AutomationEntitiesDAO<AutomationEvent
      *
      * @return the event ids
      */
-    public List<AutomationEventIds> getEventIds(String projectId, String srcEventClass, boolean exactMatchExternalId) {
+    public AutomationEventIds getEventIds(String projectId, String srcEventClass, boolean exactMatchExternalId) {
         QueryBuilder<AutomationEventIds> queryBuilder = newQueryBuilder();
-        queryBuilder.where(queryBuilder.and(getProjectRestriction(queryBuilder, projectId, exactMatchExternalId), queryBuilder.eq("srcEventClass", srcEventClass)));
-        return queryBuilder.getResults();
+        queryBuilder.getQuery()
+                    .select(queryBuilder.getRoot())
+                    .where(queryBuilder.and(getProjectRestriction(queryBuilder, projectId, exactMatchExternalId),
+                                            queryBuilder.eq("srcEventClass", srcEventClass)));
+        return queryBuilder.getResult().orElse(null);
     }
 
     /**
@@ -45,7 +48,9 @@ public class AutomationEventIdsDAO extends AutomationEntitiesDAO<AutomationEvent
      */
     public List<AutomationEventIds> getEventIds(String projectId, boolean exactMatchExternalId) {
         QueryBuilder<AutomationEventIds> queryBuilder = newQueryBuilder();
-        queryBuilder.where(queryBuilder.and(getProjectRestriction(queryBuilder, projectId, exactMatchExternalId)));
+        queryBuilder.getQuery()
+                    .select(queryBuilder.getRoot())
+                    .where(queryBuilder.and(getProjectRestriction(queryBuilder, projectId, exactMatchExternalId)));
         return queryBuilder.getResults();
     }
 }

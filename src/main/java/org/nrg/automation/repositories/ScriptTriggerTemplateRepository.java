@@ -25,15 +25,13 @@ import java.util.List;
 @Repository
 @Slf4j
 public class ScriptTriggerTemplateRepository extends AbstractHibernateDAO<ScriptTriggerTemplate> {
-    @SuppressWarnings("unchecked")
     public List<ScriptTriggerTemplate> getTemplatesForEntity(final String entityId) {
         log.debug("Finding templates associated with the entity ID {}", entityId);
-        return getSession().createQuery("from org.nrg.automation.entities.ScriptTriggerTemplate as template where :entityId in elements(template.associatedEntities)").setParameter("entityId", entityId).list();
+        return createQuery("from org.nrg.automation.entities.ScriptTriggerTemplate as template where :entityId in elements(template.associatedEntities)").setParameter("entityId", entityId).list();
     }
 
-    @SuppressWarnings("unchecked")
     public List<ScriptTriggerTemplate> getTemplatesForTrigger(ScriptTrigger trigger) {
         log.debug("Finding templates associated with the trigger {}", trigger.getTriggerId());
-        return getSession().createQuery("from org.nrg.automation.entities.ScriptTriggerTemplate template where :trigger in elements(template.triggers)").setParameter("trigger", trigger).list();
+        return createQuery("from org.nrg.automation.entities.ScriptTriggerTemplate template where :trigger in elements(template.triggers)").setParameter("trigger", trigger).list();
     }
 }

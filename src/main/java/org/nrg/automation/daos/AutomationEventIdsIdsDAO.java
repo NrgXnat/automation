@@ -70,7 +70,7 @@ public class AutomationEventIdsIdsDAO extends AutomationEntitiesDAO<AutomationEv
      * @return the event ids
      */
     public List<AutomationEventIdsIds> getEventIds(String projectId, String srcEventClass, String eventId, boolean exactMatchExternalId) {
-        CriteriaBuilder                      criteriaBuilder = getEntityManager().getCriteriaBuilder();
+        CriteriaBuilder                      criteriaBuilder = getCriteriaBuilder();
         CriteriaQuery<AutomationEventIdsIds> criteriaQuery   = criteriaBuilder.createQuery(AutomationEventIdsIds.class);
 
         Root<AutomationEventIdsIds>                     root       = criteriaQuery.from(AutomationEventIdsIds.class);
@@ -83,7 +83,7 @@ public class AutomationEventIdsIdsDAO extends AutomationEntitiesDAO<AutomationEv
         if (StringUtils.isNotBlank(eventId)) {
             predicates.add(criteriaBuilder.equal(root.get("eventId"), eventId));
         }
-        return getEntityManager().createQuery(criteriaQuery.where(criteriaBuilder.and(predicates.toArray(new Predicate[0])))).getResultList();
+        return createQuery(criteriaQuery.where(criteriaBuilder.and(predicates.toArray(new Predicate[0])))).getResultList();
     }
 
     /**
