@@ -9,33 +9,30 @@
 
 package org.nrg.automation.entities;
 
+import org.apache.commons.lang3.StringUtils;
+
+@SuppressWarnings("unused")
 public class ScriptOutput {
     @SuppressWarnings("unused")
     public ScriptOutput() {
 
     }
-    
-    public enum Status { SUCCESS, ERROR, UNKNOWN };
 
-    public ScriptOutput(final Object results, final String output, final String errorOutput, final Status status) {
-        _results = results;
-        _output = output;
-        _errorOutput = errorOutput;
-        _status = status;
+    public enum Status {SUCCESS, ERROR, UNKNOWN}
+
+    public ScriptOutput(final Object results, final String output) {
+        this(results, output, "", Status.UNKNOWN);
     }
 
     public ScriptOutput(final Object results, final String output, final String errorOutput) {
-        _results = results;
-        _output = output;
-        _errorOutput = errorOutput;
-        _status = Status.UNKNOWN;
+        this(results, output, errorOutput, Status.UNKNOWN);
     }
 
-    public ScriptOutput(final Object results, final String output) {
-        _results = results;
-        _output = output;
-        _errorOutput = "";
-        _status = Status.UNKNOWN;
+    public ScriptOutput(final Object results, final String output, final String errorOutput, final Status status) {
+        setResults(results);
+        setOutput(output);
+        setErrorOutput(errorOutput);
+        setStatus(status);
     }
 
     public Object getResults() {
@@ -51,7 +48,7 @@ public class ScriptOutput {
     }
 
     public void setOutput(String output) {
-        _output = output;
+        _output = StringUtils.trim(output);
     }
 
     public String getErrorOutput() {
@@ -59,7 +56,7 @@ public class ScriptOutput {
     }
 
     public void setErrorOutput(String errorOutput) {
-        _errorOutput = errorOutput;
+        _errorOutput = StringUtils.trim(errorOutput);
     }
 
     public Status getStatus() {

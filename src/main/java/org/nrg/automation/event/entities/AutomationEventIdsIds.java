@@ -9,22 +9,27 @@
 
 package org.nrg.automation.event.entities;
 
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
+
+import org.nrg.automation.event.AutomationEventImplementerI;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
 
+import java.io.Serializable;
+
+import java.util.List;
+
+
+import javax.persistence.Cacheable;
 import javax.persistence.CascadeType;
 import javax.persistence.Entity;
 import javax.persistence.ManyToOne;
-import java.io.Serializable;
-import java.util.List;
+
 
 
 /**
  * The Class AutomationEventIds.
  */
 @Entity
-@Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
+@Cacheable
 public class AutomationEventIdsIds extends AbstractHibernateEntity implements Serializable, Comparable<AutomationEventIdsIds> {
 
 	/**
@@ -32,6 +37,18 @@ public class AutomationEventIdsIds extends AbstractHibernateEntity implements Se
 	 */
 	public AutomationEventIdsIds() {
 		super();
+	}
+	
+	/**
+	 * Instantiates a new automation event ids ids.
+	 *
+	 * @param eventId the event id
+	 * @param autoEventIds The parent entity
+	 */
+	public AutomationEventIdsIds(String eventId, AutomationEventIds autoEventIds) {
+		setEventId(eventId);
+		setParentAutomationEventIds(autoEventIds);
+		setCounter(1L);
 	}
 
 	public AutomationEventIdsIds(String externalId, String srcEventClass, String eventId, final List<AutomationEventIds> idsList) {
@@ -41,6 +58,16 @@ public class AutomationEventIdsIds extends AbstractHibernateEntity implements Se
 		this.setCounter(1L);
 	}
 
+	/**
+	 * Instantiates a new automation event ids ids.
+	 *
+	 * @param eventData the event data
+	 * @param autoEventIds The parent entity
+	 */
+	public AutomationEventIdsIds(AutomationEventImplementerI eventData, AutomationEventIds autoEventIds) {
+		this(eventData.getEventId(), autoEventIds);
+	}
+	
     /**
      * Gets the event id.
      *

@@ -1,7 +1,9 @@
+*.diff
 *.iml
 *.log
-target
 .classpath
+.idea
 .project
 .settings
-.idea
+dep*.txt
+target

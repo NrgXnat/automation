@@ -25,7 +25,6 @@ public interface AutomationEventIdsService {
 	 *
 	 * @param e the e
 	 */
-	@Transactional
 	void saveOrUpdate(AutomationEventIds e);
 
 	/**
@@ -43,10 +42,19 @@ public interface AutomationEventIdsService {
 	 * Gets the event ids.
 	 *
 	 * @param projectId the project id
+	 * @param srcEventClass the src event class
 	 * @param exactMatchExternalId the exact match external id
 	 * @return the event ids
 	 */
-	@Transactional
+	AutomationEventIds getEventIdsByProjectIdAndSrcEventClass(String projectId, String srcEventClass, boolean exactMatchExternalId);
+
+	/**
+	 * Gets the event ids.
+	 *
+	 * @param projectId the project id
+	 * @param exactMatchExternalId the exact match external id
+	 * @return the event ids
+	 */
 	List<AutomationEventIds> getEventIds(String projectId, boolean exactMatchExternalId);
 
 	/**
@@ -55,6 +63,5 @@ public interface AutomationEventIdsService {
 	 * @param eventData the event data
 	 * @return the event ids
 	 */
-	@Transactional
 	List<AutomationEventIds> getEventIds(AutomationEventImplementerI eventData);
 }
