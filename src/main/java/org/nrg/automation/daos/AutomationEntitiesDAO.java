@@ -25,7 +25,9 @@ public abstract class AutomationEntitiesDAO<E extends BaseHibernateEntity> exten
     }
 
     protected Predicate getProjectRestriction(final QueryBuilder<E> builder, final String projectId, final boolean exactMatchExternalId, final String restrictionName) {
-        return exactMatchExternalId ? builder.eq(restrictionName, projectId) : builder.like(restrictionName, projectId + "_%");
+        Predicate p1 = builder.eq(restrictionName, projectId);
+        Predicate p2 = builder.like(restrictionName, projectId + "_%");
+        return exactMatchExternalId ? p1 : builder.or(p1, p2);
     }
 
     protected <T extends BaseHibernateEntity> Predicate getProjectRestriction(final CriteriaBuilder builder, final From<E, T> from, final String projectId, final boolean exactMatchExternalId) {
@@ -33,6 +35,8 @@ public abstract class AutomationEntitiesDAO<E extends BaseHibernateEntity> exten
     }
 
     protected <T extends BaseHibernateEntity> Predicate getProjectRestriction(final CriteriaBuilder builder, final From<E, T> from, final String projectId, final boolean exactMatchExternalId, final String restrictionName) {
-        return exactMatchExternalId ? builder.equal(from.get(restrictionName), projectId) : builder.like(from.get(restrictionName), projectId + "_%");
+        Predicate p1 = builder.equal(from.get(restrictionName), projectId);
+        Predicate p2 = builder.like(from.get(restrictionName), projectId + "_%");
+        return exactMatchExternalId ? p1 : builder.or(p1, p2);
     }
 }
