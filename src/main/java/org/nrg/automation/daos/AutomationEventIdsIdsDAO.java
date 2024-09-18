@@ -76,7 +76,9 @@ public class AutomationEventIdsIdsDAO extends AutomationEntitiesDAO<AutomationEv
         Root<AutomationEventIdsIds>                     root       = criteriaQuery.from(AutomationEventIdsIds.class);
         Join<AutomationEventIdsIds, AutomationEventIds> join       = root.join("parentAutomationEventIds", JoinType.LEFT);
         final List<Predicate>                           predicates = new ArrayList<>();
-        predicates.add(getProjectRestriction(criteriaBuilder, join, projectId, exactMatchExternalId));
+        if (StringUtils.isNotBlank(projectId)) {
+            predicates.add(getProjectRestriction(criteriaBuilder, join, projectId, exactMatchExternalId));
+        }
         if (StringUtils.isNotBlank(srcEventClass)) {
             predicates.add(criteriaBuilder.equal(join.get("srcEventClass"), srcEventClass));
         }
