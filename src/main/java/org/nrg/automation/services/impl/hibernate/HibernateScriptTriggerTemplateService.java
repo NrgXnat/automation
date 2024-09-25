@@ -9,13 +9,12 @@
 
 package org.nrg.automation.services.impl.hibernate;
 
+import lombok.extern.slf4j.Slf4j;
 import org.nrg.automation.entities.ScriptTrigger;
 import org.nrg.automation.entities.ScriptTriggerTemplate;
 import org.nrg.automation.repositories.ScriptTriggerTemplateRepository;
 import org.nrg.automation.services.ScriptTriggerTemplateService;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntityService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,27 +26,26 @@ import java.util.List;
  * @author Rick Herrick
  */
 @Service
+@Slf4j
 public class HibernateScriptTriggerTemplateService extends AbstractHibernateEntityService<ScriptTriggerTemplate, ScriptTriggerTemplateRepository> implements ScriptTriggerTemplateService {
-    private static final Logger _log = LoggerFactory.getLogger(HibernateScriptTriggerTemplateService.class);
-
     @Override
     @Transactional
     public List<ScriptTriggerTemplate> getTemplatesForEntity(final String entityId) {
-        _log.debug("Finding templates associated with the entity ID {}", entityId);
+        log.debug("Finding templates associated with the entity ID {}", entityId);
         return getDao().getTemplatesForEntity(entityId);
     }
 
     @Override
     @Transactional
     public List<ScriptTriggerTemplate> getTemplatesForTrigger(ScriptTrigger trigger) {
-        _log.debug("Finding templates associated with the trigger {}", trigger.getTriggerId());
+        log.debug("Finding templates associated with the trigger {}", trigger.getTriggerId());
         return getDao().getTemplatesForTrigger(trigger);
     }
 
     @Override
     @Transactional
     public ScriptTriggerTemplate getByName(String name) {
-        _log.debug("Finding template with the name {}", name);
+        log.debug("Finding template with the name {}", name);
         return getDao().findByUniqueProperty("name", name);
     }
 }

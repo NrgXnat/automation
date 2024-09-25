@@ -9,10 +9,11 @@
 
 package org.nrg.automation.event.entities;
 
-import org.apache.commons.lang3.StringUtils;
+import org.nrg.automation.event.AutomationEventImplementerI;
+import org.nrg.framework.event.Filterable;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
-
 import javax.persistence.CollectionTable;
+import javax.persistence.Column;
 import javax.persistence.ElementCollection;
 import javax.persistence.Entity;
 import javax.persistence.FetchType;
@@ -20,8 +21,14 @@ import javax.persistence.Table;
 import javax.persistence.Transient;
 import javax.persistence.UniqueConstraint;
 import java.io.Serializable;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import org.apache.commons.lang3.StringUtils;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+
 
 /**
  * The Class AutomationFilters.
@@ -71,6 +78,7 @@ public class AutomationFilters extends AbstractHibernateEntity implements Serial
      *
      * @param externalId the new external id
      */
+    @SuppressWarnings("unused")
     public void setExternalId(String externalId) {
         this.externalId = externalId;
     }
@@ -80,6 +88,7 @@ public class AutomationFilters extends AbstractHibernateEntity implements Serial
      *
      * @return the external id
      */
+    @SuppressWarnings("unused")
     public String getExternalId() {
         return this.externalId;
     }
@@ -126,6 +135,7 @@ public class AutomationFilters extends AbstractHibernateEntity implements Serial
      * @return the values
      */
     @ElementCollection(fetch = FetchType.EAGER)
+    @Column(name = "\"values\"") // Required to work with H2 for unit tests
     @CollectionTable
     public Set<String> getValues() {
         return new HashSet<>(values);

@@ -21,7 +21,7 @@ import java.util.List;
  * The Class EventFilters.
  */
 @Entity
-@Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
+@Cacheable
 public class EventFilters implements Serializable {
 
 	/**

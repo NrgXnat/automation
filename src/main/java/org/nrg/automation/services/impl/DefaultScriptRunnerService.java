@@ -9,8 +9,9 @@
 
 package org.nrg.automation.services.impl;
 
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.jetbrains.annotations.NotNull;
+import javax.validation.constraints.NotNull;
 import org.nrg.automation.annotations.Supports;
 import org.nrg.automation.entities.Script;
 import org.nrg.automation.entities.ScriptOutput;
@@ -25,9 +26,7 @@ import org.nrg.framework.exceptions.NrgServiceError;
 import org.nrg.framework.exceptions.NrgServiceException;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
 import org.reflections.Reflections;
-import org.reflections.scanners.SubTypesScanner;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.reflections.scanners.Scanners;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -36,16 +35,32 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.script.ScriptEngine;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Properties;
+import java.util.stream.Collectors;
 
 /**
  * The Class DefaultScriptRunnerService.
  */
 @Service
+@Slf4j
 public class DefaultScriptRunnerService implements ScriptRunnerService, InitializingBean {
+    private final Map<String, Class<? extends ScriptRunner>> _runners  = new HashMap<>();
+    private final List<String>                               _packages = new ArrayList<>();
+
+    private final ScriptService        _scriptService;
+    private final ScriptTriggerService _triggerService;
+
+
     @Autowired
     public DefaultScriptRunnerService(final ScriptService scriptService, final ScriptTriggerService triggerService) {
-        _scriptService = scriptService;
+        _scriptService  = scriptService;
         _triggerService = triggerService;
     }
 
@@ -58,34 +73,26 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      */
     @Override
     public void afterPropertiesSet() {
-        if (_packages == null) {
-            _packages = new ArrayList<>();
-        } else if (!_packages.contains("org.nrg.automation.runners")) {
+        if (!_packages.contains("org.nrg.automation.runners")) {
             _packages.add("org.nrg.automation.runners");
         }
-
-        final List<Class<? extends ScriptRunner>> runners = new ArrayList<>();
-        for (final String pkg : _packages) {
-            final Reflections reflections = new Reflections(pkg, new SubTypesScanner());
-            final Set<Class<? extends ScriptRunner>> runnerClasses = reflections.getSubTypesOf(ScriptRunner.class);
-            if (runnerClasses != null) {
-                for (final Class<? extends ScriptRunner> runner : runnerClasses) {
-                    if (runner.isAnnotationPresent(Supports.class)) {
-                        runners.add(runner);
-                    }
-                }
-            }
-        }
-        setRunners(runners);
+        setRunners(_packages.stream()
+                            .map(pkg -> new Reflections(pkg, Scanners.SubTypes).getSubTypesOf(ScriptRunner.class))
+                            .filter(Objects::nonNull)
+                            .flatMap(Collection::stream)
+                            .filter(runner -> runner.isAnnotationPresent(Supports.class))
+                            .collect(Collectors.toList()));
     }
 
     /**
      * Tells the service which packages to scan for script runners. By default, this service will always scan the
      * package <b>org.nrg.automation.runners</b>.
-     * @param packages    The packages to be scanned for script runners.
+     *
+     * @param packages The packages to be scanned for script runners.
      */
     public void setRunnerPackages(final List<String> packages) {
-        _packages = packages;
+        _packages.clear();
+        _packages.addAll(packages);
     }
 
     /**
@@ -108,6 +115,7 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * This method should no longer be used now that we do not have the versions of scripts saved as separate scripts.
      *
      * @param scriptId the script id
+     *
      * @return the scripts
      */
     @Override
@@ -125,12 +133,12 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * ScriptRunnerService#getScripts(Scope, String)} or {@link ScriptRunnerService#getScripts(Scope, String, String,
      * String, Map)}.
      *
-     * @param scriptId     The ID of the script to locate.
-     * @param scope        The scope for the script.
-     * @param entityId     The associated entity for the script.
+     * @param scriptId   The ID of the script to locate.
+     * @param scope      The scope for the script.
+     * @param entityId   The associated entity for the script.
      * @param eventClass the event class
-     * @param event        The event for the script.
-     * @param filterMap the filter map
+     * @param event      The event for the script.
+     * @param filterMap  the filter map
      *
      * @return The {@link Script} object if a script with the indicated script ID and association is found, <b>null</b>
      * otherwise.
@@ -168,9 +176,9 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
         }
         final List<ScriptTrigger> triggers = _triggerService.getByScriptId(scriptId);
         if (triggers != null) {
-        	for (final ScriptTrigger trigger : triggers) {
-        		_triggerService.delete(trigger);
-        	}
+            for (final ScriptTrigger trigger : triggers) {
+                _triggerService.delete(trigger);
+            }
         }
         _scriptService.delete(script);
     }
@@ -201,13 +209,14 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
 
     /**
      * Gets the script for the specified scope, entity, script ID, and event. If a script and associated trigger doesn't
-     * exist for those criteria, this method returns null. For attributes you don't want to specify, pass null.
+     * exist for those criteria, this method returns null. For attributes, you don't want to specify, pass null.
      *
-     * @param scope    The scope for the script.
-     * @param entityId The associated entity for the script.
+     * @param scope      The scope for the script.
+     * @param entityId   The associated entity for the script.
      * @param eventClass the event class
-     * @param event    The event for the script.
-     * @param filterMap the filter map
+     * @param event      The event for the script.
+     * @param filterMap  the filter map
+     *
      * @return The associated {@link Script scripts} if any with the indicated associations is found, <b>null</b>
      * otherwise.
      */
@@ -225,9 +234,9 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
                     scripts.add(script);
                 }
                 if (script == null) {
-                    _log.debug("Found no script associated with scope {}, entity ID {}, event class {}, event {}, and filters {}.", scope, entityId, eventClass, event, filterMap);
+                    log.debug("Found no script associated with scope {}, entity ID {}, event class {}, event {}, and filters {}.", scope, entityId, eventClass, event, filterMap);
                 } else {
-                    _log.debug("Found script {} associated with scope {}, entity ID {}, event class {}, event {}, and filters {}.", script.getScriptId(), scope, entityId, eventClass, event, filterMap);
+                    log.debug("Found script {} associated with scope {}, entity ID {}, event class {}, event {}, and filters {}.", script.getScriptId(), scope, entityId, eventClass, event, filterMap);
 
                 }
             }
@@ -250,9 +259,9 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * String)} that sets the scope, event, language, and language version arguments to default values. This is useful
      * for creating a site-wide script that can be run on demand.
      *
-     * @param scriptId The ID of the script to set.
+     * @param scriptId    The ID of the script to set.
      * @param scriptLabel The Label of the script to set.
-     * @param content  The content to set for the script.
+     * @param content     The content to set for the script.
      */
     @Override
     public void setScript(final String scriptId, final String scriptLabel, final String content) {
@@ -278,11 +287,11 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * A pared down version of {@link #setScriptImpl(String, String, String, String, Scope, String, String, String, Map,
      * String)} that sets the event, language, and language version arguments to default values.
      *
-     * @param scriptId The ID of the script to set.
+     * @param scriptId    The ID of the script to set.
      * @param scriptLabel The Label of the script to set.
-     * @param content  The content to set for the script.
-     * @param scope    The scope for the script.
-     * @param entityId The associated entity for the script.
+     * @param content     The content to set for the script.
+     * @param scope       The scope for the script.
+     * @param entityId    The associated entity for the script.
      */
     @Override
     public void setScript(final String scriptId, final String scriptLabel, final String content, final Scope scope, final String entityId) {
@@ -293,17 +302,17 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * A pared down version of {@link #setScriptImpl(String, String, String, String, Scope, String, String, String, Map,
      * String)} that sets the language and language version arguments to default values.
      *
-     * @param scriptId The ID of the script to set.
-     * @param scriptLabel The Label of the script to set.
-     * @param content  The content to set for the script.
-     * @param scope    The scope for the script.
-     * @param entityId The associated entity for the script.
-     * @param eventClass the event class
-     * @param event    The event for the script.
+     * @param scriptId     The ID of the script to set.
+     * @param scriptLabel  The Label of the script to set.
+     * @param content      The content to set for the script.
+     * @param scope        The scope for the script.
+     * @param entityId     The associated entity for the script.
+     * @param eventClass   the event class
+     * @param event        The event for the script.
      * @param eventFilters the event filters
      */
     @Override
-    public void setScript(final String scriptId, final String scriptLabel, final String content, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String,List<String>> eventFilters) {
+    public void setScript(final String scriptId, final String scriptLabel, final String content, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String, List<String>> eventFilters) {
         setScriptImpl(scriptId, scriptLabel, content, null, scope, entityId, eventClass, event, eventFilters, ScriptRunner.DEFAULT_LANGUAGE);
     }
 
@@ -311,18 +320,18 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * A pared down version of {@link #setScriptImpl(String, String, String, String, Scope, String, String, String, Map,
      * String)} that sets the description to the default value.
      *
-     * @param scriptId The ID of the script to set.
-     * @param scriptLabel The Label of the script to set.
-     * @param content  The content to set for the script.
-     * @param scope    The scope for the script.
-     * @param entityId The associated entity for the script.
-     * @param eventClass the event class
-     * @param event    The event for the script.
+     * @param scriptId     The ID of the script to set.
+     * @param scriptLabel  The Label of the script to set.
+     * @param content      The content to set for the script.
+     * @param scope        The scope for the script.
+     * @param entityId     The associated entity for the script.
+     * @param eventClass   the event class
+     * @param event        The event for the script.
      * @param eventFilters the event filters
-     * @param language The script language for this script.
+     * @param language     The script language for this script.
      */
     @Override
-    public void setScript(final String scriptId, final String scriptLabel, final String content, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String,List<String>> eventFilters, final String language) {
+    public void setScript(final String scriptId, final String scriptLabel, final String content, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String, List<String>> eventFilters, final String language) {
         setScriptImpl(scriptId, scriptLabel, content, null, scope, entityId, eventClass, event, eventFilters, language);
     }
 
@@ -346,18 +355,18 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * A pared down version of {@link #setScriptImpl(String, String, String, String, Scope, String, String, String, Map,
      * String)} that sets the language and language version arguments to default values.
      *
-     * @param scriptId    The ID of the script to set.
-     * @param scriptLabel The Label of the script to set.
-     * @param content     The content to set for the script.
-     * @param description The description of the script.
-     * @param scope       The scope for the script.
-     * @param entityId    The associated entity for the script.
-     * @param eventClass the event class
-     * @param event       The event for the script.
+     * @param scriptId     The ID of the script to set.
+     * @param scriptLabel  The Label of the script to set.
+     * @param content      The content to set for the script.
+     * @param description  The description of the script.
+     * @param scope        The scope for the script.
+     * @param entityId     The associated entity for the script.
+     * @param eventClass   the event class
+     * @param event        The event for the script.
      * @param eventFilters the event filters
      */
     @Override
-    public void setScript(final String scriptId, final String scriptLabel, final String content, final String description, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String,List<String>> eventFilters) {
+    public void setScript(final String scriptId, final String scriptLabel, final String content, final String description, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String, List<String>> eventFilters) {
         setScriptImpl(scriptId, scriptLabel, content, description, scope, entityId, eventClass, event, eventFilters, ScriptRunner.DEFAULT_LANGUAGE);
     }
 
@@ -365,19 +374,19 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * Creates a script and trigger with the indicated attributes and saves them to the script repository. If objects
      * with the same unique constraints already exist, they will be retrieved then updated.
      *
-     * @param scriptId    The ID of the script to set.
-     * @param scriptLabel The Label of the script to set.
-     * @param content     The content to set for the script.
-     * @param description The description of the script.
-     * @param scope       The scope for the script.
-     * @param entityId    The associated entity for the script.
-     * @param eventClass the event class
-     * @param event       The event for the script.
+     * @param scriptId     The ID of the script to set.
+     * @param scriptLabel  The Label of the script to set.
+     * @param content      The content to set for the script.
+     * @param description  The description of the script.
+     * @param scope        The scope for the script.
+     * @param entityId     The associated entity for the script.
+     * @param eventClass   the event class
+     * @param event        The event for the script.
      * @param eventFilters the event filters
-     * @param language    The script language for this script.
+     * @param language     The script language for this script.
      */
     @Override
-    public void setScript(final String scriptId, final String scriptLabel, final String content, final String description, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String,List<String>> eventFilters, final String language) {
+    public void setScript(final String scriptId, final String scriptLabel, final String content, final String description, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String, List<String>> eventFilters, final String language) {
         setScriptImpl(scriptId, scriptLabel, content, description, scope, entityId, eventClass, event, eventFilters, language);
     }
 
@@ -385,19 +394,19 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * Takes the submitted script object and creates a trigger for it with the indicated scope, entity ID, and event. If
      * objects with the same unique constraints already exist, they will be retrieved then updated.
      *
-     * @param script   The script object to set.
-     * @param scope    The scope for the script.
-     * @param entityId The associated entity for the script.
-     * @param eventClass the event class
-     * @param event    The event for the script.
+     * @param script       The script object to set.
+     * @param scope        The scope for the script.
+     * @param entityId     The associated entity for the script.
+     * @param eventClass   the event class
+     * @param event        The event for the script.
      * @param eventFilters the event filters
      */
     @Override
-    public void setScript(final Script script, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String,List<String>>eventFilters) {
-        final String resolved = StringUtils.isBlank(event) ? ScriptTrigger.DEFAULT_EVENT : event;
-        final String triggerName = _triggerService.getDefaultTriggerName(script.getScriptId(), scope, entityId, eventClass, resolved, eventFilters);
-        final String triggerDescription = getDefaultTriggerDescription(script.getScriptId(), scope, entityId, resolved);
-        final ScriptTrigger trigger = _triggerService.create(triggerName, triggerDescription, script.getScriptId(), Scope.encode(scope, entityId), eventClass, resolved, eventFilters);
+    public void setScript(final Script script, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String, List<String>> eventFilters) {
+        final String        resolved           = StringUtils.isBlank(event) ? ScriptTrigger.DEFAULT_EVENT : event;
+        final String        triggerName        = _triggerService.getDefaultTriggerName(script.getScriptId(), scope, entityId, eventClass, resolved, eventFilters);
+        final String        triggerDescription = getDefaultTriggerDescription(script.getScriptId(), scope, entityId, resolved);
+        final ScriptTrigger trigger            = _triggerService.create(triggerName, triggerDescription, script.getScriptId(), Scope.encode(scope, entityId), eventClass, resolved, eventFilters);
         setScript(script, trigger);
     }
 
@@ -420,23 +429,24 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      *
      * @param scriptId   The ID of the script to set.
      * @param properties The properties to set on the script.
+     *
      * @throws NrgServiceException the nrg service exception
      */
     @Override
     public void setScript(final String scriptId, final Properties properties) throws NrgServiceException {
-    	// TODO:  THIS METHOD MAY NEED WORK.  The passing of ScriptTrigger.DEFAULT_FILTERS COULD be problematic.
+        // TODO:  THIS METHOD MAY NEED WORK.  The passing of ScriptTrigger.DEFAULT_FILTERS COULD be problematic.
         if (StringUtils.isBlank(scriptId)) {
             throw new NrgServiceException(NrgServiceError.Unknown, "You must specify the script ID to use this method.");
         }
         final String scriptLabel = properties.getProperty("scriptLabel");
-        final String content = properties.getProperty("content");
+        final String content     = properties.getProperty("content");
         final String description = properties.getProperty("description");
         //final String scriptVersion = properties.getProperty("scriptVersion");
-        final Scope scope = properties.containsKey("scope") ? Scope.getScope(properties.getProperty("scope")) : null;
-        final String entityId = properties.getProperty("entityId");
-        final String event = properties.getProperty("event", ScriptTrigger.DEFAULT_EVENT);
+        final Scope  scope      = properties.containsKey("scope") ? Scope.getScope(properties.getProperty("scope")) : null;
+        final String entityId   = properties.getProperty("entityId");
+        final String event      = properties.getProperty("event", ScriptTrigger.DEFAULT_EVENT);
         final String eventClass = properties.getProperty("srcEventClass", ScriptTrigger.DEFAULT_CLASS);
-        final String language = properties.getProperty("language", ScriptRunner.DEFAULT_LANGUAGE);
+        final String language   = properties.getProperty("language", ScriptRunner.DEFAULT_LANGUAGE);
         setScript(scriptId, scriptLabel, content, description, scope, entityId, eventClass, event, ScriptTrigger.DEFAULT_FILTERS, language);
     }
 
@@ -447,12 +457,14 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * #getScripts(Scope, String, String, String, Map)} methods.
      *
      * @param script The script to run.
+     *
      * @return The results of the script execution.
+     *
      * @throws NrgServiceException the nrg service exception
      */
     @Override
     public ScriptOutput runScript(final Script script) throws NrgServiceException {
-        return runScript(script, null, new HashMap<String, Object>(), true);
+        return runScript(script, null, new HashMap<>(), true);
     }
 
     /**
@@ -463,7 +475,9 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      *
      * @param script     The script to run.
      * @param parameters The parameters to pass to the script.
+     *
      * @return The results of the script execution.
+     *
      * @throws NrgServiceException the nrg service exception
      */
     @Override
@@ -479,7 +493,9 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      *
      * @param script  The script to run.
      * @param trigger The associated trigger for the script execution.
+     *
      * @return The results of the script execution.
+     *
      * @throws NrgServiceException the nrg service exception
      */
     @Override
@@ -496,7 +512,9 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * @param script     The script to run.
      * @param trigger    The associated trigger for the script execution.
      * @param parameters The parameters to pass to the script.
+     *
      * @return The results of the script execution.
+     *
      * @throws NrgServiceException the nrg service exception
      */
     @Override
@@ -508,11 +526,13 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
     /**
      * Run script.
      *
-     * @param script the script
-     * @param trigger the trigger
-     * @param parameters the parameters
+     * @param script           the script
+     * @param trigger          the trigger
+     * @param parameters       the parameters
      * @param exceptionOnError the exception on error
+     *
      * @return the script output
+     *
      * @throws NrgServiceException the nrg service exception
      */
     @Override
@@ -544,20 +564,20 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
         }
         try {
             final ScriptOutput results = runner.run(parameters, exceptionOnError);
-            if (_log.isDebugEnabled()) {
-                _log.debug("Got the following results from running " + formatScriptAndParameters(script, parameters));
+            if (log.isDebugEnabled()) {
+                log.debug("Got the following results from running " + formatScriptAndParameters(script, parameters));
                 if (results.getResults() == null) {
-                    _log.debug(" * Null results");
+                    log.debug(" * Null results");
                 } else {
-                    _log.debug(" * Object type: " + results.getResults().getClass());
+                    log.debug(" * Object type: " + results.getResults().getClass());
                     final String renderedResults = results.toString();
-                    _log.debug(" * Results: " + (renderedResults.length() > 64 ? renderedResults.substring(0, 63) + "..." : renderedResults));
+                    log.debug(" * Results: " + (renderedResults.length() > 64 ? renderedResults.substring(0, 63) + "..." : renderedResults));
                 }
             }
             return results;
         } catch (Throwable e) {
             String message = "Found an error while running a " + script.getLanguage() + " script";
-            _log.error(message, e);
+            log.error(message, e);
             throw new NrgServiceException(message, e);
         }
     }
@@ -574,10 +594,10 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
             // Sometimes a runner can't find its engine (missing dependency, etc.), so we need to throw it out.
             final ScriptRunner instance = createScriptRunnerInstance(runner);
             if (instance.getEngine() != null) {
-                _log.debug("Adding runner for {} using engine {} version {}", instance.getLanguage(), instance.getEngine().get(ScriptEngine.ENGINE), instance.getEngine().get(ScriptEngine.ENGINE_VERSION));
+                log.debug("Adding runner for {} using engine {} version {}", instance.getLanguage(), instance.getEngine().get(ScriptEngine.ENGINE), instance.getEngine().get(ScriptEngine.ENGINE_VERSION));
                 addRunner(runner);
             } else {
-                _log.debug("Not adding the runner for {}, no engine found", instance.getLanguage());
+                log.debug("Not adding the runner for {}, no engine found", instance.getLanguage());
             }
         }
     }
@@ -586,6 +606,7 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * Checks for runner.
      *
      * @param language the language
+     *
      * @return true, if successful
      */
     @Override
@@ -607,6 +628,7 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * Gets the runner.
      *
      * @param language the language
+     *
      * @return the runner
      */
     @Override
@@ -645,6 +667,7 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * Creates the script runner instance.
      *
      * @param clazz the clazz
+     *
      * @return the script runner
      */
     @NotNull
@@ -663,6 +686,7 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * Gets the language.
      *
      * @param runner the runner
+     *
      * @return the language
      */
     private String getLanguage(final Class<? extends ScriptRunner> runner) {
@@ -672,18 +696,18 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
     /**
      * Sets the script impl.
      *
-     * @param scriptId the script id
-     * @param scriptLabel the script label
-     * @param content the content
-     * @param description the description
-     * @param scope the scope
-     * @param entityId the entity id
-     * @param eventClass the event class
-     * @param event the event
+     * @param scriptId     the script id
+     * @param scriptLabel  the script label
+     * @param content      the content
+     * @param description  the description
+     * @param scope        the scope
+     * @param entityId     the entity id
+     * @param eventClass   the event class
+     * @param event        the event
      * @param eventFilters the event filters
-     * @param language the language
+     * @param language     the language
      */
-    private void setScriptImpl(final String scriptId, final String scriptLabel, final String content, final String description, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String,List<String>> eventFilters, final String language) {
+    private void setScriptImpl(final String scriptId, final String scriptLabel, final String content, final String description, final Scope scope, final String entityId, final String eventClass, final String event, final Map<String, List<String>> eventFilters, final String language) {
         if (StringUtils.isBlank(scriptId)) {
             throw new NrgServiceRuntimeException(NrgServiceError.InvalidScript, "You can not save a script with an empty script ID!");
         }
@@ -703,15 +727,15 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
         if (scope == null) {
             saveScript(script);
         } else {
-            final String resolvedEvent = StringUtils.isNotBlank(event) ? event : ScriptTrigger.DEFAULT_EVENT;
-            final List<ScriptTrigger> triggers = _triggerService.getByScopeEntityAndEvent(scope, entityId, eventClass, resolvedEvent);
-            ScriptTrigger trigger = null;
+            final String              resolvedEvent = StringUtils.isNotBlank(event) ? event : ScriptTrigger.DEFAULT_EVENT;
+            final List<ScriptTrigger> triggers      = _triggerService.getByScopeEntityAndEvent(scope, entityId, eventClass, resolvedEvent);
+            ScriptTrigger             trigger       = null;
             if (triggers != null) {
-            	for (final ScriptTrigger thisTrigger : triggers) {
-            		if (eventFilters.equals(thisTrigger.getEventFilters())) {
-            			trigger = thisTrigger;
-            	    }
-            	}
+                for (final ScriptTrigger thisTrigger : triggers) {
+                    if (eventFilters.equals(thisTrigger.getEventFilters())) {
+                        trigger = thisTrigger;
+                    }
+                }
             }
             if (trigger == null) {
                 trigger = new ScriptTrigger();
@@ -736,27 +760,27 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
         if (existingScript == null) {
             _scriptService.create(script);
         } else {
-            boolean isDirty = false;
+            boolean      isDirty             = false;
             final String existingScriptLabel = existingScript.getScriptLabel();
-            final String scriptLabel = script.getScriptLabel();
+            final String scriptLabel         = script.getScriptLabel();
             if (!StringUtils.equals(existingScriptLabel, scriptLabel)) {
                 existingScript.setScriptLabel(scriptLabel);
                 isDirty = true;
             }
             final String existingContent = existingScript.getContent();
-            final String content = script.getContent();
+            final String content         = script.getContent();
             if (!StringUtils.equals(existingContent, content)) {
                 existingScript.setContent(content);
                 isDirty = true;
             }
             final String existingLanguage = existingScript.getLanguage();
-            final String language = script.getLanguage();
+            final String language         = script.getLanguage();
             if (!StringUtils.equals(existingLanguage, language)) {
                 existingScript.setLanguage(language);
                 isDirty = true;
             }
             final String existingDescription = existingScript.getDescription();
-            final String description = script.getDescription();
+            final String description         = script.getDescription();
             if (!StringUtils.equals(existingDescription, description)) {
                 existingScript.setDescription(description);
                 isDirty = true;
@@ -777,9 +801,9 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
         if (existingTrigger == null) {
             _triggerService.create(trigger);
         } else {
-            boolean isDirty = false;
+            boolean      isDirty             = false;
             final String existingDescription = existingTrigger.getDescription();
-            final String description = trigger.getDescription();
+            final String description         = trigger.getDescription();
             if (!existingDescription.equals(description)) {
                 existingTrigger.setDescription(description);
                 isDirty = true;
@@ -793,8 +817,9 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
     /**
      * Format script and parameters.
      *
-     * @param script the script
+     * @param script     the script
      * @param parameters the parameters
+     *
      * @return the string
      */
     private String formatScriptAndParameters(final Script script, final Map<String, Object> parameters) {
@@ -812,6 +837,7 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * Gets the default script description.
      *
      * @param script the script
+     *
      * @return the default script description
      */
     private String getDefaultScriptDescription(final Script script) {
@@ -822,27 +848,13 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      * Gets the default trigger description.
      *
      * @param scriptId the script id
-     * @param scope the scope
+     * @param scope    the scope
      * @param entityId the entity id
-     * @param event the event
+     * @param event    the event
+     *
      * @return the default trigger description
      */
     private String getDefaultTriggerDescription(final String scriptId, final Scope scope, final String entityId, final String event) {
         return "Script trigger for script " + scriptId + ", scope " + scope.code() + (entityId != null ? ", entity ID: " + entityId : "") + ", event: " + event;
     }
-
-    /** The Constant _log. */
-    private static final Logger _log = LoggerFactory.getLogger(DefaultScriptRunnerService.class);
-
-    /** The _script service. */
-    private final ScriptService _scriptService;
-
-    /** The _trigger service. */
-    private final ScriptTriggerService _triggerService;
-
-    /** The _runners. */
-    private final Map<String, Class<? extends ScriptRunner>> _runners = new HashMap<>();
-
-    /** The _packages. */
-    private List<String> _packages;
 }

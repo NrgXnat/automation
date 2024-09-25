@@ -9,30 +9,34 @@
 
 package org.nrg.automation.daos;
 
-import org.apache.commons.lang3.StringUtils;
-import org.hibernate.Criteria;
-import org.hibernate.criterion.Criterion;
-import org.hibernate.criterion.MatchMode;
-import org.hibernate.criterion.Restrictions;
+import lombok.extern.slf4j.Slf4j;
 import org.nrg.framework.orm.hibernate.AbstractHibernateDAO;
 import org.nrg.framework.orm.hibernate.BaseHibernateEntity;
+import org.nrg.framework.orm.hibernate.QueryBuilder;
 
-import java.io.Serializable;
+import javax.persistence.criteria.CriteriaBuilder;
+import javax.persistence.criteria.From;
+import javax.persistence.criteria.Predicate;
 
-public class AutomationEntitiesDAO<E extends BaseHibernateEntity> extends AbstractHibernateDAO<E> {
-    protected void addProjectRestrictions(final Criteria criteria, final String projectId, final boolean exactMatchExternalId) {
-        addProjectRestrictions(criteria, projectId, exactMatchExternalId, "externalId");
+@Slf4j
+public abstract class AutomationEntitiesDAO<E extends BaseHibernateEntity> extends AbstractHibernateDAO<E> {
+    protected Predicate getProjectRestriction(final QueryBuilder<E> builder, final String projectId, final boolean exactMatchExternalId) {
+        return getProjectRestriction(builder, projectId, exactMatchExternalId, "externalId");
     }
 
-    protected void addProjectRestrictions(final Criteria criteria, final String projectId, final boolean exactMatchExternalId, final String restrictionName) {
-        if (StringUtils.isNotBlank(projectId)) {
-            final Criterion extId1 = Restrictions.eq(restrictionName, projectId);
-            final Criterion extId2 = Restrictions.like(restrictionName, projectId + "_", MatchMode.START);
-            if (exactMatchExternalId) {
-                criteria.add(extId1);
-            } else {
-                criteria.add(Restrictions.or(extId1, extId2));
-            }
-        }
+    protected Predicate getProjectRestriction(final QueryBuilder<E> builder, final String projectId, final boolean exactMatchExternalId, final String restrictionName) {
+        Predicate p1 = builder.eq(restrictionName, projectId);
+        Predicate p2 = builder.like(restrictionName, projectId + "_%");
+        return exactMatchExternalId ? p1 : builder.or(p1, p2);
+    }
+
+    protected <T extends BaseHibernateEntity> Predicate getProjectRestriction(final CriteriaBuilder builder, final From<E, T> from, final String projectId, final boolean exactMatchExternalId) {
+        return getProjectRestriction(builder, from, projectId, exactMatchExternalId, "externalId");
+    }
+
+    protected <T extends BaseHibernateEntity> Predicate getProjectRestriction(final CriteriaBuilder builder, final From<E, T> from, final String projectId, final boolean exactMatchExternalId, final String restrictionName) {
+        Predicate p1 = builder.equal(from.get(restrictionName), projectId);
+        Predicate p2 = builder.like(from.get(restrictionName), projectId + "_%");
+        return exactMatchExternalId ? p1 : builder.or(p1, p2);
     }
 }
