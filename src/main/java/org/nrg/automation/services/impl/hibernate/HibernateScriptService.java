@@ -80,15 +80,15 @@ public class HibernateScriptService extends AbstractHibernateEntityService<Scrip
     @Override
     public Object getVersion(final String scriptId, final String version) {
         final Session session = _sessionFactory.getCurrentSession();
-        final Long    id      = (Long) session.createQuery("select id from Script where script_id='" + scriptId + "'").list().get(0);
+        final Long    id      = (Long) session.createQuery("select id from Script where script_id='" + scriptId + "'").list().getFirst();
         AuditReader   reader  = AuditReaderFactory.get(session);
-        return ((Object[]) reader.createQuery().forRevisionsOfEntity(Script.class, false, true).add(AuditEntity.id().eq(id)).add(AuditEntity.revisionNumber().eq(Integer.parseInt(version))).getResultList().get(0))[0];
+        return ((Object[]) reader.createQuery().forRevisionsOfEntity(Script.class, false, true).add(AuditEntity.id().eq(id)).add(AuditEntity.revisionNumber().eq(Integer.parseInt(version))).getResultList().getFirst())[0];
     }
 
     @Override
     public List<String> getVersions(final String scriptId) {
         final Session     session             = _sessionFactory.getCurrentSession();
-        final Long        id                  = (Long) session.createQuery("select id from Script where script_id = :scriptId").setParameter("scriptId", scriptId).list().get(0);
+        final Long        id                  = (Long) session.createQuery("select id from Script where script_id = :scriptId").setParameter("scriptId", scriptId).list().getFirst();
         AuditReader       reader              = AuditReaderFactory.get(session);
         AuditQuery        query               = reader.createQuery().forRevisionsOfEntity(Script.class, false, true).add(AuditEntity.id().eq(id));
         List<?>           revisionsList       = query.getResultList();
