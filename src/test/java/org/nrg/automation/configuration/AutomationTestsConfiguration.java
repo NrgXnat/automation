@@ -9,9 +9,14 @@
 
 package org.nrg.automation.configuration;
 
+import org.nrg.automation.services.AutomationEventIdsIdsService;
+import org.nrg.automation.services.AutomationEventIdsService;
+import org.nrg.automation.services.AutomationFiltersService;
+import org.nrg.automation.services.AutomationService;
 import org.nrg.automation.services.ScriptRunnerService;
 import org.nrg.automation.services.ScriptService;
 import org.nrg.automation.services.ScriptTriggerService;
+import org.nrg.automation.services.impl.AutomationServiceImpl;
 import org.nrg.automation.services.impl.DefaultScriptRunnerService;
 import org.nrg.framework.configuration.SerializerConfig;
 import org.nrg.framework.orm.hibernate.HibernateEntityPackageList;
@@ -37,5 +42,10 @@ public class AutomationTestsConfiguration {
     @Bean
     public HibernateEntityPackageList nrgAutomationEntityPackages() {
         return new HibernateEntityPackageList("org.nrg.automation.entities", "org.nrg.automation.event.entities", "org.nrg.framework.event.entities");
+    }
+
+    @Bean
+    public AutomationService automationService(final AutomationEventIdsService eventIdsService, final AutomationEventIdsIdsService eventIdsIdsService, final AutomationFiltersService filtersService) {
+        return new AutomationServiceImpl(eventIdsService, eventIdsIdsService, filtersService);
     }
 }

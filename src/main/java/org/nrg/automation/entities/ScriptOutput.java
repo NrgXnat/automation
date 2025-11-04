@@ -18,7 +18,7 @@ public class ScriptOutput {
 
     }
 
-    public enum Status {SUCCESS, ERROR, UNKNOWN}
+    public enum Status {SUCCESS, ERROR, UNKNOWN, DISABLED}
 
     public ScriptOutput(final Object results, final String output) {
         this(results, output, "", Status.UNKNOWN);
@@ -33,6 +33,10 @@ public class ScriptOutput {
         setOutput(output);
         setErrorOutput(errorOutput);
         setStatus(status);
+    }
+
+    public static ScriptOutput getDisabledOutput() {
+        return new ScriptOutput(null, "", "", Status.DISABLED);
     }
 
     public Object getResults() {
