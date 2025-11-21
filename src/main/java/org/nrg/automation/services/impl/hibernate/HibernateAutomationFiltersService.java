@@ -11,6 +11,7 @@ package org.nrg.automation.services.impl.hibernate;
 
 import java.util.List;
 
+import lombok.extern.slf4j.Slf4j;
 import org.nrg.automation.daos.AutomationFiltersDAO;
 import org.nrg.automation.event.entities.AutomationFilters;
 import org.nrg.automation.services.AutomationFiltersService;
@@ -22,9 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
  * The Class HibernateAutomationFiltersService.
  */
 @Service
+@Slf4j
 public class HibernateAutomationFiltersService extends AbstractHibernateEntityService<AutomationFilters, AutomationFiltersDAO> implements AutomationFiltersService {
-	
-	/**
+    /**
 	 * Gets the automation filters.
 	 *
 	 * @param externalId the external id

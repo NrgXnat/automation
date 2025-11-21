@@ -14,6 +14,7 @@ import org.nrg.automation.event.AutomationEventImplementerI;
 import org.nrg.framework.event.StructuredEventI;
 import org.nrg.framework.event.persist.PersistentEventImplementerI;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.bus.Event;
 import reactor.bus.EventBus;
@@ -35,6 +36,9 @@ import static reactor.bus.selector.Selectors.type;
 public class PersistentEventListener implements Consumer<Event<PersistentEventImplementerI>> {
     private final PersistentEventService _persistentEventService;
 
+    @Value("${automation.enabled:true}")
+    private boolean _automationEnabled;
+
     /**
      * Instantiates a new persistent event listener.
      *
@@ -51,6 +55,10 @@ public class PersistentEventListener implements Consumer<Event<PersistentEventIm
      */
     @Override
     public void accept(Event<PersistentEventImplementerI> event) {
+        if (!_automationEnabled) {
+            return;
+        }
+
         // Let the automation event do the persisting if this is an AutomationEventImplementer
         //if (AutomationEventImplementerI.class.isAssignableFrom(event.getData().getClass())) {
         if (event.getData() instanceof AutomationEventImplementerI) {

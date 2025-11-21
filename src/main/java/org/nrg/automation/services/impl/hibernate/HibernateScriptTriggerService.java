@@ -36,7 +36,6 @@ import static org.nrg.automation.services.Filtering.propertiesMatchFilterMap;
 @Service
 @Slf4j
 public class HibernateScriptTriggerService extends AbstractHibernateEntityService<ScriptTrigger, ScriptTriggerRepository> implements ScriptTriggerService {
-
     /**
      * Update old style script triggers.
      */

@@ -15,9 +15,11 @@ import org.nrg.automation.entities.ScriptTriggerTemplate;
 import org.nrg.automation.repositories.ScriptTriggerTemplateRepository;
 import org.nrg.automation.services.ScriptTriggerTemplateService;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntityService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -28,9 +30,15 @@ import java.util.List;
 @Service
 @Slf4j
 public class HibernateScriptTriggerTemplateService extends AbstractHibernateEntityService<ScriptTriggerTemplate, ScriptTriggerTemplateRepository> implements ScriptTriggerTemplateService {
+    @Value("${automation.enabled:true}")
+    private boolean automationEnabled;
+
     @Override
     @Transactional
     public List<ScriptTriggerTemplate> getTemplatesForEntity(final String entityId) {
+        if (!automationEnabled) {
+            return Collections.emptyList();
+        }
         log.debug("Finding templates associated with the entity ID {}", entityId);
         return getDao().getTemplatesForEntity(entityId);
     }
@@ -38,6 +46,9 @@ public class HibernateScriptTriggerTemplateService extends AbstractHibernateEnti
     @Override
     @Transactional
     public List<ScriptTriggerTemplate> getTemplatesForTrigger(ScriptTrigger trigger) {
+        if (!automationEnabled) {
+            return Collections.emptyList();
+        }
         log.debug("Finding templates associated with the trigger {}", trigger.getTriggerId());
         return getDao().getTemplatesForTrigger(trigger);
     }
@@ -45,6 +56,9 @@ public class HibernateScriptTriggerTemplateService extends AbstractHibernateEnti
     @Override
     @Transactional
     public ScriptTriggerTemplate getByName(String name) {
+        if (!automationEnabled) {
+            return null;
+        }
         log.debug("Finding template with the name {}", name);
         return getDao().findByUniqueProperty("name", name);
     }
