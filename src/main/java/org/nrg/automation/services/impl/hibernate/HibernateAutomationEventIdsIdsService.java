@@ -9,6 +9,7 @@
 
 package org.nrg.automation.services.impl.hibernate;
 
+import java.util.Collections;
 import java.util.List;
 
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +22,7 @@ import org.nrg.automation.services.AutomationEventIdsIdsService;
 import org.nrg.automation.services.AutomationEventIdsService;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntityService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,7 +33,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @Slf4j
 public class HibernateAutomationEventIdsIdsService extends AbstractHibernateEntityService<AutomationEventIdsIds, AutomationEventIdsIdsDAO> implements AutomationEventIdsIdsService {
-	private final AutomationEventIdsService _eventIdsService;
+    private final AutomationEventIdsService _eventIdsService;
+
+    @Value("${automation.enabled:true}")
+    private boolean _automationEnabled;
 
 	@Autowired
 	public HibernateAutomationEventIdsIdsService(final AutomationEventIdsService eventIdsService) {
@@ -40,11 +45,17 @@ public class HibernateAutomationEventIdsIdsService extends AbstractHibernateEnti
 
 	@Override
 	public AutomationEventIdsIds newAutomationEventIdsIds(final AutomationEventImplementerI eventData) {
-		return newAutomationEventIdsIds(eventData.getExternalId(), eventData.getSrcEventClass(), eventData.getEventId());
+        if (!_automationEnabled) {
+            return null;
+        }
+        return newAutomationEventIdsIds(eventData.getExternalId(), eventData.getSrcEventClass(), eventData.getEventId());
 	}
 
 	@Override
 	public AutomationEventIdsIds newAutomationEventIdsIds(final String externalId, final String srcEventClass, final String eventId) {
+        if (!_automationEnabled) {
+            return null;
+        }
 		AutomationEventIds autoEventIds = ObjectUtils.getIfNull(_eventIdsService.getEventIdsByProjectIdAndSrcEventClass(externalId, srcEventClass, true), () -> new AutomationEventIds(externalId, srcEventClass));
 		return create(new AutomationEventIdsIds(eventId, autoEventIds));
 	}
@@ -55,7 +66,9 @@ public class HibernateAutomationEventIdsIdsService extends AbstractHibernateEnti
 	@Override
 	@Transactional
 	public void saveOrUpdate(AutomationEventIdsIds e) {
-		getDao().saveOrUpdate(e);
+        if (_automationEnabled) {
+            getDao().saveOrUpdate(e);
+        }
 	}
 	
 	/* (non-Javadoc)
@@ -64,7 +77,7 @@ public class HibernateAutomationEventIdsIdsService extends AbstractHibernateEnti
 	@Override
 	@Transactional
 	public List<AutomationEventIdsIds> getEventIds(String projectId, String srcEventClass, String eventId, boolean exactMatchExternalId) {
-		return getDao().getEventIds(projectId, srcEventClass, eventId, exactMatchExternalId);
+		return _automationEnabled ? getDao().getEventIds(projectId, srcEventClass, eventId, exactMatchExternalId) : Collections.emptyList();
 	}
 	
 	/* (non-Javadoc)
@@ -73,7 +86,7 @@ public class HibernateAutomationEventIdsIdsService extends AbstractHibernateEnti
 	@Override
 	@Transactional
 	public List<AutomationEventIdsIds> getEventIds(String projectId, String srcEventClass, boolean exactMatchExternalId) {
-		return getDao().getEventIds(projectId, srcEventClass, exactMatchExternalId);
+		return _automationEnabled ? getDao().getEventIds(projectId, srcEventClass, exactMatchExternalId) : Collections.emptyList();
 	}
 	
 	/* (non-Javadoc)
@@ -82,7 +95,7 @@ public class HibernateAutomationEventIdsIdsService extends AbstractHibernateEnti
 	@Override
 	@Transactional
 	public List<AutomationEventIdsIds> getEventIds(String projectId, boolean exactMatchExternalId) {
-		return getDao().getEventIds(projectId, exactMatchExternalId);
+		return _automationEnabled ? getDao().getEventIds(projectId, exactMatchExternalId) : Collections.emptyList();
 	}
 
 	/* (non-Javadoc)
@@ -91,6 +104,6 @@ public class HibernateAutomationEventIdsIdsService extends AbstractHibernateEnti
 	@Override
 	@Transactional
 	public List<AutomationEventIdsIds> getEventIds(String projectId, boolean exactMatchExternalId, int max_per_type) {
-		return getDao().getEventIds(projectId, exactMatchExternalId, max_per_type);
+		return _automationEnabled ? getDao().getEventIds(projectId, exactMatchExternalId, max_per_type) : Collections.emptyList();
 	}
 }

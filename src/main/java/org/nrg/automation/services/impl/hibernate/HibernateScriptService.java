@@ -23,6 +23,7 @@ import org.nrg.automation.repositories.ScriptRepository;
 import org.nrg.automation.services.ScriptService;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntityService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +31,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +45,9 @@ import java.util.Map;
 @Slf4j
 public class HibernateScriptService extends AbstractHibernateEntityService<Script, ScriptRepository> implements ScriptService {
     private final SessionFactory _sessionFactory;
+
+    @Value("${automation.enabled:true}")
+    private boolean _automationEnabled;
 
     @Autowired
     public HibernateScriptService(final SessionFactory sessionFactory) {
@@ -58,6 +63,9 @@ public class HibernateScriptService extends AbstractHibernateEntityService<Scrip
      */
     @Override
     public boolean hasScript(final String scriptId) {
+        if (!_automationEnabled) {
+            return false;
+        }
         final Map<String, Object> properties = new HashMap<>();
         properties.put("scriptId", scriptId);
         properties.put("enabled", true);
@@ -74,11 +82,17 @@ public class HibernateScriptService extends AbstractHibernateEntityService<Scrip
      */
     @Override
     public Script getByScriptId(final String scriptId) {
+        if (!_automationEnabled) {
+            return null;
+        }
         return getDao().findByUniqueProperty("scriptId", scriptId);
     }
 
     @Override
     public Object getVersion(final String scriptId, final String version) {
+        if (!_automationEnabled) {
+            return null;
+        }
         final Session session = _sessionFactory.getCurrentSession();
         final Long    id      = (Long) session.createQuery("select id from Script where script_id='" + scriptId + "'").list().getFirst();
         AuditReader   reader  = AuditReaderFactory.get(session);
@@ -87,6 +101,9 @@ public class HibernateScriptService extends AbstractHibernateEntityService<Scrip
 
     @Override
     public List<String> getVersions(final String scriptId) {
+        if (!_automationEnabled) {
+            return Collections.emptyList();
+        }
         final Session     session             = _sessionFactory.getCurrentSession();
         final Long        id                  = (Long) session.createQuery("select id from Script where script_id = :scriptId").setParameter("scriptId", scriptId).list().getFirst();
         AuditReader       reader              = AuditReaderFactory.get(session);
@@ -102,11 +119,13 @@ public class HibernateScriptService extends AbstractHibernateEntityService<Scrip
 
     @Override
     public void writeScriptToFile(final String scriptId, final String filePath) {
-        Script script = getByScriptId(scriptId);
-        try {
-            FileUtils.writeStringToFile(new File(filePath), script.getContent(), Charset.defaultCharset());
-        } catch (IOException e) {
-            log.error("An error occurred trying to write the script for ID {} out to the file path {}", scriptId, filePath, e);
+        if (_automationEnabled) {
+            Script script = getByScriptId(scriptId);
+            try {
+                FileUtils.writeStringToFile(new File(filePath), script.getContent(), Charset.defaultCharset());
+            } catch (IOException e) {
+                log.error("An error occurred trying to write the script for ID {} out to the file path {}", scriptId, filePath, e);
+            }
         }
     }
 }

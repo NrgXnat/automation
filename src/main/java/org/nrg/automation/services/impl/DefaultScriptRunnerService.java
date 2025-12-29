@@ -29,6 +29,7 @@ import org.reflections.Reflections;
 import org.reflections.scanners.Scanners;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,6 +58,8 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
     private final ScriptService        _scriptService;
     private final ScriptTriggerService _triggerService;
 
+    @Value("${automation.enabled:true}")
+    private boolean _automationEnabled;
 
     @Autowired
     public DefaultScriptRunnerService(final ScriptService scriptService, final ScriptTriggerService triggerService) {
@@ -537,6 +540,11 @@ public class DefaultScriptRunnerService implements ScriptRunnerService, Initiali
      */
     @Override
     public ScriptOutput runScript(final Script script, final ScriptTrigger trigger, final Map<String, Object> parameters, boolean exceptionOnError) throws NrgServiceException {
+        if (!_automationEnabled) {
+            log.debug("Automation is disabled, not running script {}.", script.getScriptId());
+            return ScriptOutput.getDisabledOutput();
+        }
+
         if (!hasRunner(script.getLanguage())) {
             throw new NrgServiceRuntimeException(NrgServiceError.UnknownScriptRunner, "There is no script runner that supports " + script.getLanguage() + ".");
         }

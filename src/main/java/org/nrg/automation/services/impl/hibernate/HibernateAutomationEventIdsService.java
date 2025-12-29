@@ -12,6 +12,7 @@ package org.nrg.automation.services.impl.hibernate;
 import java.util.Collections;
 import java.util.List;
 
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.automation.daos.AutomationEventIdsDAO;
 import org.nrg.automation.event.AutomationEventImplementerI;
@@ -25,8 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
  * The Class HibernateAutomationEventIdsService.
  */
 @Service
+@Slf4j
 public class HibernateAutomationEventIdsService extends AbstractHibernateEntityService<AutomationEventIds, AutomationEventIdsDAO> implements AutomationEventIdsService {
-
     /* (non-Javadoc)
      * @see org.nrg.automation.services.AutomationEventIdsService#saveOrUpdate(org.nrg.automation.event.entities.AutomationEventIds)
      */
