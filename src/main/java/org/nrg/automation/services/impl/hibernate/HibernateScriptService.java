@@ -20,6 +20,7 @@ import org.hibernate.envers.query.AuditEntity;
 import org.hibernate.envers.query.AuditQuery;
 import org.nrg.automation.entities.Script;
 import org.nrg.automation.repositories.ScriptRepository;
+import org.nrg.automation.services.AutomationService;
 import org.nrg.automation.services.ScriptService;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntityService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,13 +45,12 @@ import java.util.Map;
 @Transactional
 @Slf4j
 public class HibernateScriptService extends AbstractHibernateEntityService<Script, ScriptRepository> implements ScriptService {
+    private final boolean        _automationEnabled;
     private final SessionFactory _sessionFactory;
 
-    @Value("${automation.enabled:true}")
-    private boolean _automationEnabled;
-
     @Autowired
-    public HibernateScriptService(final SessionFactory sessionFactory) {
+    public HibernateScriptService(final AutomationService automationService, final SessionFactory sessionFactory) {
+        _automationEnabled = automationService.getAutomationEnabled();
         _sessionFactory = sessionFactory;
     }
 
